@@ -1,0 +1,190 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ProductoFichaComponent } from './producto-ficha.component';
+import { Movimiento, ProductoDetalle } from './producto.model';
+import { routes } from '../app.routes';
+
+const sku = {
+  id: 's1',
+  sku: 'ARM-AVI-NEG',
+  upc: '7501234567890',
+  varianteNombre: 'color',
+  varianteValor: 'negro',
+  activo: true,
+  stock: 0,
+  costoPromedio: null,
+  contado: false,
+  canales: [],
+};
+
+const detalle: ProductoDetalle = {
+  id: 'p1',
+  codigo: 'P001',
+  nombre: 'Armazón Aviator',
+  marca: 'RayBan',
+  activo: true,
+  fotoUrl: null,
+  stockTotal: 0,
+  skus: [sku],
+};
+
+function movimiento(parcial: Partial<Movimiento>): Movimiento {
+  return {
+    id: 'm1',
+    tipo: 'INVENTARIO_INICIAL',
+    cantidad: 12,
+    ocurridoEn: '2026-08-01T12:00:00Z',
+    canalOrigen: 'INTERNO',
+    motivo: null,
+    referencia: null,
+    costoUnitario: null,
+    costoPromedioResultante: null,
+    usuario: 'Mauricio Pezo',
+    anulado: false,
+    anulaA: null,
+    ...parcial,
+  };
+}
+
+/** US-09 (inventario inicial) y US-07 (anulación) desde la ficha. */
+describe('ProductoFichaComponent · movimientos', () => {
+  let fixture: ComponentFixture<ProductoFichaComponent>;
+  let componente: ProductoFichaComponent;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ProductoFichaComponent],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'p1' })) } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ProductoFichaComponent);
+    componente = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  afterEach(() => http.verify());
+
+  // --- US-09 --------------------------------------------------------------
+
+  it('registra el inventario inicial con la cantidad tecleada', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 12, ocurridoEn: '' });
+    componente.registrarConteo(sku);
+
+    const peticion = http.expectOne('/api/skus/s1/inventario-inicial');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({ cantidad: 12, ocurridoEn: null });
+    peticion.flush(movimiento({}));
+
+    // El stock y el historial cambiaron los dos: se recarga la ficha.
+    http.expectOne('/api/productos/p1/detalle').flush({ ...detalle, stockTotal: 12 });
+    expect(componente.aviso()).toContain('registrado');
+  });
+
+  it('una fecha elegida viaja con el conteo', () => {
+    // El estante se contó el martes aunque se tipee el viernes.
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 5, ocurridoEn: '2026-08-25' });
+    componente.registrarConteo(sku);
+
+    const peticion = http.expectOne('/api/skus/s1/inventario-inicial');
+    expect(peticion.request.body.ocurridoEn).toBe('2026-08-25T12:00:00Z');
+    peticion.flush(movimiento({}));
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  it('cero es una cantidad válida', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 0, ocurridoEn: '' });
+    componente.registrarConteo(sku);
+
+    http.expectOne('/api/skus/s1/inventario-inicial').flush(movimiento({ cantidad: 0 }));
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  it('una cantidad negativa no se envía', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: -3, ocurridoEn: '' });
+    componente.registrarConteo(sku);
+
+    http.expectNone('/api/skus/s1/inventario-inicial');
+  });
+
+  it('muestra el mensaje del backend si el SKU ya fue contado', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 12, ocurridoEn: '' });
+    componente.registrarConteo(sku);
+
+    http.expectOne('/api/skus/s1/inventario-inicial').flush(
+      { mensaje: 'Este SKU ya tiene su inventario inicial. Si estaba equivocado, anúlalo y regístralo de nuevo.', campos: [] },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    expect(componente.error()).toContain('anúlalo');
+  });
+
+  // --- US-07 --------------------------------------------------------------
+
+  it('solo deja anular lo que no está anulado y no es una anulación', () => {
+    expect(componente.puedeAnular(movimiento({}))).toBeTrue();
+    expect(componente.puedeAnular(movimiento({ anulado: true }))).toBeFalse();
+    // Una anulación no se anula: la corrección es registrar de nuevo.
+    expect(componente.puedeAnular(movimiento({ anulaA: 'm1' }))).toBeFalse();
+  });
+
+  it('anular manda el motivo y recarga', () => {
+    const original = movimiento({});
+    componente.abrirAnulacion(original);
+    componente.anulacion.setValue({ motivo: 'Conté el estante equivocado' });
+    componente.confirmarAnulacion(original, sku);
+
+    const peticion = http.expectOne('/api/movimientos/m1/anular');
+    expect(peticion.request.body).toEqual({ motivo: 'Conté el estante equivocado' });
+    peticion.flush(movimiento({ id: 'm2', cantidad: -12, anulaA: 'm1' }));
+
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+    expect(componente.aviso()).toContain('sigue en el historial');
+  });
+
+  it('sin motivo no se envía nada', () => {
+    const original = movimiento({});
+    componente.abrirAnulacion(original);
+    componente.anulacion.setValue({ motivo: '' });
+    componente.confirmarAnulacion(original, sku);
+
+    http.expectNone('/api/movimientos/m1/anular');
+    expect(componente.anulacion.touched).toBeTrue();
+  });
+
+  it('si el historial está abierto también se recarga', () => {
+    componente.alternarHistorial(sku);
+    http.expectOne('/api/skus/s1/movimientos').flush([movimiento({})]);
+
+    const original = movimiento({});
+    componente.abrirAnulacion(original);
+    componente.anulacion.setValue({ motivo: 'Error' });
+    componente.confirmarAnulacion(original, sku);
+
+    http.expectOne('/api/movimientos/m1/anular').flush(movimiento({ id: 'm2' }));
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+    // El historial estaba a la vista: se refresca sin que haya que cerrarlo.
+    http.expectOne('/api/skus/s1/movimientos').flush([
+      movimiento({ anulado: true }),
+      movimiento({ id: 'm2', cantidad: -12, anulaA: 'm1' }),
+    ]);
+
+    expect(componente.historial().length).toBe(2);
+  });
+});

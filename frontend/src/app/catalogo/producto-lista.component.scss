@@ -33,6 +33,37 @@
   text-decoration: none;
 }
 
+/* Una sola barra, del verde del abono: el conteo avanza hacia estar completo. */
+.conteo-avance {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+}
+
+.conteo-avance__cifra {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.barra-avance {
+  background: var(--barra);
+  border-radius: 999px;
+  height: 6px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+
+.barra-avance span {
+  background: var(--abono);
+  display: block;
+  height: 100%;
+}
+
 .buscador {
   display: flex;
   flex-direction: column;

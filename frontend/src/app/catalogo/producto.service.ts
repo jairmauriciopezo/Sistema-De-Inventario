@@ -8,6 +8,7 @@ import {
   Movimiento,
   Producto,
   ProductoDetalle,
+  ProgresoConteo,
   Sku,
 } from './producto.model';
 
@@ -30,6 +31,28 @@ export class ProductoService {
   /** US-04: el historial completo de movimientos de un SKU. */
   historial(skuId: string): Observable<Movimiento[]> {
     return this.http.get<Movimiento[]>(`/api/skus/${skuId}/movimientos`);
+  }
+
+  /** US-09: el inventario inicial de un SKU, con su propia fecha. */
+  registrarInventarioInicial(
+    skuId: string,
+    cantidad: number,
+    ocurridoEn: string | null,
+  ): Observable<Movimiento> {
+    return this.http.post<Movimiento>(`/api/skus/${skuId}/inventario-inicial`, {
+      cantidad,
+      ocurridoEn,
+    });
+  }
+
+  /** US-07: el movimiento inverso enlazado al original. Nunca borra. */
+  anular(movimientoId: string, motivo: string): Observable<Movimiento> {
+    return this.http.post<Movimiento>(`/api/movimientos/${movimientoId}/anular`, { motivo });
+  }
+
+  /** US-09: cuántos SKUs ya se contaron y cuántos siguen pendientes. */
+  progresoDelConteo(): Observable<ProgresoConteo> {
+    return this.http.get<ProgresoConteo>('/api/inventario-inicial/progreso');
   }
 
   ver(id: string): Observable<Producto> {

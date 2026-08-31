@@ -12,6 +12,29 @@
     }
   </header>
 
+  <!-- US-09: el conteo inicial se hace estante por estante, así que hay que
+       poder ver cuánto falta sin abrir producto por producto. -->
+  @if (progreso(); as p) {
+    @if (p.pendientes > 0 || p.contados > 0) {
+      <div class="conteo-avance">
+        <p class="eyebrow">Inventario inicial</p>
+        <p class="conteo-avance__cifra">
+          <span class="cifra">{{ p.contados }}</span> de
+          <span class="cifra">{{ p.contados + p.pendientes }}</span> SKUs contados
+        </p>
+        @if (p.pendientes > 0) {
+          <p class="campo__ayuda">Faltan {{ p.pendientes }}. Se registra desde la ficha de cada producto.</p>
+        } @else {
+          <p class="campo__ayuda">Todo el catálogo tiene su inventario inicial.</p>
+        }
+        <div class="barra-avance" role="img"
+             [attr.aria-label]="p.contados + ' de ' + (p.contados + p.pendientes) + ' SKUs contados'">
+          <span [style.width.%]="(p.contados / (p.contados + p.pendientes)) * 100"></span>
+        </div>
+      </div>
+    }
+  }
+
   <!-- US-04: buscar por nombre, SKU y UPC filtrando mientras se escribe. -->
   <label class="buscador">
     <span class="campo__etiqueta">Buscar</span>

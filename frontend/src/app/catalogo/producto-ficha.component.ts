@@ -1,15 +1,17 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
-import { Movimiento, ProductoDetalle, SkuDetalle } from './producto.model';
+import { ErrorApi, Movimiento, ProductoDetalle, SkuDetalle } from './producto.model';
 import { ProductoService } from './producto.service';
 
 /** US-04: la ficha de un producto. Solo lectura. */
 @Component({
   selector: 'app-producto-ficha',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, DatePipe],
+  imports: [RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule],
   templateUrl: './producto-ficha.component.html',
   styleUrl: './producto-ficha.component.scss',
 })
@@ -17,6 +19,7 @@ export class ProductoFichaComponent implements OnInit {
   private readonly productos = inject(ProductoService);
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly fb = inject(FormBuilder);
 
   readonly esOperador = this.auth.esOperador;
   readonly producto = signal<ProductoDetalle | null>(null);
@@ -27,6 +30,22 @@ export class ProductoFichaComponent implements OnInit {
   readonly skuAbierto = signal<string | null>(null);
   readonly historial = signal<Movimiento[]>([]);
   readonly cargandoHistorial = signal(false);
+
+  /** US-09: qué SKU está registrando su inventario inicial ahora mismo. */
+  readonly contando = signal<string | null>(null);
+  readonly conteo = this.fb.nonNullable.group({
+    cantidad: [0, [Validators.required, Validators.min(0)]],
+    ocurridoEn: [''],
+  });
+
+  /** US-07: qué movimiento se está anulando. */
+  readonly anulando = signal<string | null>(null);
+  readonly anulacion = this.fb.nonNullable.group({
+    motivo: ['', Validators.required],
+  });
+
+  readonly guardando = signal(false);
+  readonly aviso = signal<string | null>(null);
 
   ngOnInit(): void {
     this.ruta.paramMap.subscribe((parametros) => {
@@ -70,6 +89,102 @@ export class ProductoFichaComponent implements OnInit {
         this.cargandoHistorial.set(false);
       },
     });
+  }
+
+  // --- US-09: inventario inicial ---------------------------------------
+
+  abrirConteo(sku: SkuDetalle): void {
+    this.contando.set(this.contando() === sku.id ? null : sku.id);
+    this.anulando.set(null);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.conteo.reset({ cantidad: 0, ocurridoEn: '' });
+  }
+
+  registrarConteo(sku: SkuDetalle): void {
+    if (this.conteo.invalid || this.guardando()) {
+      this.conteo.markAllAsTouched();
+      return;
+    }
+
+    const { cantidad, ocurridoEn } = this.conteo.getRawValue();
+    this.guardando.set(true);
+    this.error.set(null);
+
+    this.productos
+      // Una fecha en blanco es «ahora»; el backend decide, no el navegador.
+      .registrarInventarioInicial(sku.id, cantidad, ocurridoEn ? `${ocurridoEn}T12:00:00Z` : null)
+      .subscribe({
+        next: () => {
+          this.contando.set(null);
+          this.guardando.set(false);
+          this.aviso.set('Inventario inicial registrado.');
+          this.recargar(sku.id);
+        },
+        error: (fallo) => this.mostrarFallo(fallo),
+      });
+  }
+
+  // --- US-07: anulación --------------------------------------------------
+
+  puedeAnular(movimiento: Movimiento): boolean {
+    // Ni lo ya anulado ni una anulación: la corrección de una anulación es
+    // volver a registrar el movimiento.
+    return !movimiento.anulado && movimiento.anulaA === null;
+  }
+
+  abrirAnulacion(movimiento: Movimiento): void {
+    this.anulando.set(this.anulando() === movimiento.id ? null : movimiento.id);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.anulacion.reset({ motivo: '' });
+  }
+
+  confirmarAnulacion(movimiento: Movimiento, sku: SkuDetalle): void {
+    if (this.anulacion.invalid || this.guardando()) {
+      this.anulacion.markAllAsTouched();
+      return;
+    }
+
+    this.guardando.set(true);
+    this.error.set(null);
+
+    this.productos.anular(movimiento.id, this.anulacion.getRawValue().motivo).subscribe({
+      next: () => {
+        this.anulando.set(null);
+        this.guardando.set(false);
+        this.aviso.set('Movimiento anulado. El original sigue en el historial.');
+        this.recargar(sku.id);
+      },
+      error: (fallo) => this.mostrarFallo(fallo),
+    });
+  }
+
+  /** Tras escribir un movimiento, el stock y el historial cambiaron los dos. */
+  private recargar(skuId: string): void {
+    const actual = this.producto();
+    if (!actual) {
+      return;
+    }
+    this.productos.detalle(actual.id).subscribe((fresco) => this.producto.set(fresco));
+    if (this.skuAbierto() === skuId) {
+      this.productos.historial(skuId).subscribe((movimientos) => this.historial.set(movimientos));
+    }
+  }
+
+  private mostrarFallo(fallo: HttpErrorResponse): void {
+    this.guardando.set(false);
+    const cuerpo = fallo.error as ErrorApi | null;
+    if (cuerpo?.campos?.length) {
+      this.error.set(cuerpo.campos.map((c) => c.mensaje).join(' '));
+      return;
+    }
+    this.error.set(
+      cuerpo?.mensaje ??
+        (fallo.status === 403
+          ? 'Solo un operador puede registrar movimientos.'
+          : 'No se pudo guardar. Intenta de nuevo.'),
+    );
   }
 
   etiqueta(sku: SkuDetalle): string {

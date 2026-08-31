@@ -67,6 +67,7 @@ public class ConsultaService {
         List<UUID> skuIds = skus.stream().map(Sku::getId).toList();
 
         Map<UUID, Long> stock = stockPorSku(skuIds);
+        Set<UUID> contados = new HashSet<>(movimientoRepository.skusConInventarioInicialVivo(skuIds));
         Map<UUID, BigDecimal> costos = costoPromedioPorSku(skuIds);
         Map<UUID, List<Publicacion>> publicaciones = publicacionesPorSku(skuIds);
         List<Canal> canales = canalRepository.findAllByOrderByNombreAsc();
@@ -77,6 +78,7 @@ public class ConsultaService {
                         sku.getVarianteNombre(), sku.getVarianteValor(), sku.isActivo(),
                         stock.getOrDefault(sku.getId(), 0L),
                         costos.get(sku.getId()),
+                        contados.contains(sku.getId()),
                         canalesDe(canales, publicaciones.getOrDefault(sku.getId(), List.of()))))
                 .toList();
 
