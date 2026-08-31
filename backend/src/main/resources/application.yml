@@ -28,6 +28,16 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      # US-35: the session expires by inactivity. Every request resets the
+      # clock; 30 minutes idle and the next request gets a 401.
+      timeout: ${SESSION_TIMEOUT:30m}
+      cookie:
+        http-only: true
+        same-site: lax
+        # Sent over HTTPS only in production; Caddy terminates TLS there.
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 logging:
   level:
