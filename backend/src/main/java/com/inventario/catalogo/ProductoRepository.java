@@ -14,6 +14,9 @@ public interface ProductoRepository extends JpaRepository<Producto, UUID> {
     boolean existsByCodigoIgnoreCase(String codigo);
 
     @EntityGraph(attributePaths = "skus")
+    Optional<Producto> findByCodigoIgnoreCase(String codigo);
+
+    @EntityGraph(attributePaths = "skus")
     Optional<Producto> findWithSkusById(UUID id);
 
     @EntityGraph(attributePaths = "skus")

@@ -6,6 +6,7 @@ import com.inventario.catalogo.ProductoRepository;
 import com.inventario.catalogo.SkuRepository;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -51,6 +52,8 @@ public class ValidadorDeCarga {
         varianteMezclada(filas, errores);
         productoYaEnElCatalogo(filas, errores);
         fotoSinArchivo(filas, nombresEnZip, errores);
+        fotoQueNoCoincideConElCodigo(filas, errores);
+        precioInvalido(filas, errores);
         upcCompartido(filas, advertencias);
 
         errores.sort(Comparator.comparing(p -> p.filas().getFirst()));
@@ -184,6 +187,52 @@ public class ValidadorDeCarga {
                         "La foto '" + fila.fotoArchivo() + "' no está en el ZIP de imágenes."));
             }
         }
+    }
+
+    /**
+     * The backlog pulls in two directions here: US-02 checks that foto_archivo
+     * exists in the ZIP, while US-03 attaches each image to the producto whose
+     * producto_codigo matches the FILE NAME. If the two disagree the file passes
+     * validation and the photo then attaches to nothing, silently. Saying so is
+     * better than letting it happen.
+     */
+    private void fotoQueNoCoincideConElCodigo(List<FilaCarga> filas, List<ProblemaCarga> errores) {
+        for (FilaCarga fila : filas) {
+            if (vacio(fila.fotoArchivo()) || vacio(fila.productoCodigo())) {
+                continue;
+            }
+            String base = sinExtension(fila.fotoArchivo());
+            if (!igual(base, fila.productoCodigo())) {
+                errores.add(ProblemaCarga.en(fila.numeroFila(), "foto_archivo",
+                        "La foto '" + fila.fotoArchivo() + "' no coincide con el código '"
+                                + fila.productoCodigo() + "'. La imagen se asocia por el nombre del archivo, "
+                                + "así que debería llamarse '" + fila.productoCodigo() + "' más su extensión."));
+            }
+        }
+    }
+
+    /** Prices arrive as text from the sheet; anything unreadable is an error. */
+    private void precioInvalido(List<FilaCarga> filas, List<ProblemaCarga> errores) {
+        for (FilaCarga fila : filas) {
+            fila.precios().forEach((canal, valor) -> {
+                String columna = "precio_" + canal.toLowerCase(Locale.ROOT);
+                try {
+                    BigDecimal precio = new BigDecimal(valor.replace(",", ".").trim());
+                    if (precio.signum() < 0) {
+                        errores.add(ProblemaCarga.en(fila.numeroFila(), columna,
+                                "El precio no puede ser negativo."));
+                    }
+                } catch (NumberFormatException ex) {
+                    errores.add(ProblemaCarga.en(fila.numeroFila(), columna,
+                            "'" + valor + "' no es un precio válido."));
+                }
+            });
+        }
+    }
+
+    private static String sinExtension(String nombre) {
+        int punto = nombre.lastIndexOf('.');
+        return punto <= 0 ? nombre : nombre.substring(0, punto);
     }
 
     /**

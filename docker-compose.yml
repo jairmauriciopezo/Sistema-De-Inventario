@@ -24,7 +24,12 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-inventario}
       DB_USER: ${DB_USER:-inventario}
       DB_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD in .env}
+      IMAGENES_RUTA: /var/lib/inventario/imagenes
       TZ: America/Lima
+    volumes:
+      # US-03: the catalogue photos. On disk for now; AlmacenDeImagenes is the
+      # seam that a move to S3-compatible storage would replace.
+      - imagenes_data:/var/lib/inventario/imagenes
     depends_on:
       db:
         condition: service_healthy
@@ -47,5 +52,6 @@ services:
 
 volumes:
   db_data:
+  imagenes_data:
   caddy_data:
   caddy_config:
