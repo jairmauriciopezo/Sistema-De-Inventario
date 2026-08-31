@@ -3,12 +3,9 @@
   background: var(--papel);
   border-bottom: 1px solid var(--linea);
   display: flex;
+  flex-wrap: wrap;
   gap: 1.5rem;
   padding: 1rem 1.5rem;
-}
-
-.barra__marca {
-  margin-right: auto;
 }
 
 .barra__marca h1 {
@@ -18,13 +15,28 @@
   margin: 0.125rem 0 0;
 }
 
-.eyebrow {
+.barra__nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: auto;
+}
+
+.barra__nav a {
+  border-bottom: 2px solid transparent;
   color: var(--tinta-suave);
-  font-size: 0.625rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  margin: 0;
-  text-transform: uppercase;
+  padding-bottom: 0.125rem;
+  text-decoration: none;
+}
+
+.barra__nav a:hover {
+  color: var(--tinta);
+}
+
+.barra__nav a.activo {
+  border-bottom-color: var(--abono);
+  color: var(--tinta);
 }
 
 .barra__sesion {
@@ -43,22 +55,13 @@
   margin: 0;
 }
 
-.salir {
-  background: transparent;
-  border: 1px solid var(--linea);
-  border-radius: var(--radio);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.875rem;
-  padding: 0.4375rem 0.875rem;
-}
+@media (max-width: 34rem) {
+  .barra__marca h1 {
+    font-size: 1rem;
+  }
 
-.salir:hover {
-  border-color: var(--tinta);
-}
-
-.cuerpo {
-  color: var(--tinta-suave);
-  padding: 2.5rem 1.5rem;
+  .barra {
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+  }
 }

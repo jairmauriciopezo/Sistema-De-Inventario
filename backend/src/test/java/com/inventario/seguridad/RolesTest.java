@@ -41,11 +41,14 @@ class RolesTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.inventario.LimpiezaDeDatos limpieza;
+
     @BeforeEach
     void sembrar() {
         // No @Transactional on this class: the login flow reads the usuario in
         // its own transaction, so the fixtures have to be really committed.
-        usuarioRepository.deleteAll();
+        limpieza.todo();
         SoporteSeguridadTest.crear(usuarioRepository, passwordEncoder, "operador", RolUsuario.OPERADOR, true);
         SoporteSeguridadTest.crear(usuarioRepository, passwordEncoder, "consultor", RolUsuario.CONSULTOR, true);
     }

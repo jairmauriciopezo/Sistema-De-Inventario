@@ -1,15 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 
 /**
- * Landing screen after signing in. Deliberately bare: it exists so US-35 has
- * somewhere to arrive and somewhere to sign out from. The panel proper is
- * built story by story from US-04 onwards.
+ * The signed-in shell: identity, sign out, and the navigation that grows one
+ * story at a time. Its children are the actual screens.
  */
 @Component({
   selector: 'app-panel',
   standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './panel.component.html',
   styleUrl: './panel.component.scss',
 })
