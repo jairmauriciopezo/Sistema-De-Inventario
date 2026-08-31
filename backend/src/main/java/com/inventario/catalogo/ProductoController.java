@@ -3,6 +3,7 @@ package com.inventario.catalogo;
 import com.inventario.catalogo.dto.ActualizarProductoRequest;
 import com.inventario.catalogo.dto.CrearProductoRequest;
 import com.inventario.catalogo.dto.CrearSkuRequest;
+import com.inventario.catalogo.dto.ProductoDetalleResponse;
 import com.inventario.catalogo.dto.ProductoResponse;
 import com.inventario.catalogo.dto.SkuResponse;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,19 +33,29 @@ import java.util.UUID;
 public class ProductoController {
 
     private final ProductoService productoService;
+    private final ConsultaService consultaService;
 
-    public ProductoController(ProductoService productoService) {
+    public ProductoController(ProductoService productoService, ConsultaService consultaService) {
         this.productoService = productoService;
+        this.consultaService = consultaService;
     }
 
+    /** US-04: with no text this is the plain listing; with text, the search. */
     @GetMapping
-    public List<ProductoResponse> listar() {
-        return productoService.listar().stream().map(ProductoResponse::de).toList();
+    public List<ProductoResponse> listar(@RequestParam(name = "q", required = false) String texto) {
+        return consultaService.buscar(texto).stream().map(ProductoResponse::de).toList();
     }
 
+    /** What US-05's edit form needs: the producto and its SKUs, nothing derived. */
     @GetMapping("/{id}")
     public ProductoResponse ver(@PathVariable UUID id) {
         return ProductoResponse.de(productoService.buscar(id));
+    }
+
+    /** US-04: the ficha -- stock, average cost and price per channel included. */
+    @GetMapping("/{id}/detalle")
+    public ProductoDetalleResponse detalle(@PathVariable UUID id) {
+        return consultaService.detalle(id);
     }
 
     @PostMapping
