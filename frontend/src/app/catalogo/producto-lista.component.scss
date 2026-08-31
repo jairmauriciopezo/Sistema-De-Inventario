@@ -1,0 +1,86 @@
+.catalogo {
+  margin: 0 auto;
+  max-width: 62rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.catalogo__cabecera {
+  align-items: flex-end;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.catalogo__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.catalogo__cabecera .boton {
+  text-decoration: none;
+}
+
+.catalogo__estado {
+  color: var(--tinta-suave);
+}
+
+.vacio {
+  border: 1px dashed var(--linea);
+  border-radius: var(--radio);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 3rem 1.5rem;
+  place-items: center;
+  text-align: center;
+}
+
+.vacio .boton {
+  text-decoration: none;
+}
+
+.fila {
+  cursor: pointer;
+}
+
+.fila:hover,
+.fila:focus-visible {
+  box-shadow: inset 3px 0 0 var(--abono);
+}
+
+/* A deactivated producto stops being published; it reads as struck from the
+   ledger rather than removed from it. */
+.fila--inactiva {
+  color: var(--tinta-suave);
+}
+
+.fila__variantes {
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+.estado {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado--activo {
+  color: var(--abono);
+}
+
+.estado--inactivo {
+  color: var(--cargo);
+}
+
+@media (max-width: 48rem) {
+  .libro-tabla th:nth-child(3),
+  .libro-tabla td:nth-child(3),
+  .libro-tabla th:nth-child(5),
+  .libro-tabla td:nth-child(5) {
+    display: none;
+  }
+}

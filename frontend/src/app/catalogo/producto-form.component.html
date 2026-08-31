@@ -1,0 +1,188 @@
+<section class="ficha">
+  <header class="ficha__cabecera">
+    <div>
+      <p class="eyebrow">{{ editando() ? 'Editar producto' : 'Producto nuevo' }}</p>
+      <h2>{{ editando() ? existente()!.nombre : 'Crear producto' }}</h2>
+    </div>
+    <a class="boton boton--sutil" routerLink="/catalogo">Volver al catálogo</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <div class="rejilla">
+      <label class="campo">
+        <span class="campo__etiqueta">Código del producto</span>
+        <input type="text" formControlName="codigo" autocapitalize="characters" spellcheck="false" />
+        @if (editando()) {
+          <span class="campo__ayuda">No se puede cambiar: agrupa las filas del archivo de carga.</span>
+        }
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Nombre</span>
+        <input type="text" formControlName="nombre" />
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Marca</span>
+        <input type="text" formControlName="marca" />
+      </label>
+    </div>
+
+    @if (!editando()) {
+      <div class="variantes">
+        <div class="variantes__cabecera">
+          <h3>{{ conVariantes() ? 'Variantes' : 'SKU' }}</h3>
+          <label class="interruptor">
+            <input type="checkbox" [checked]="conVariantes()" (change)="alternarVariantes()" />
+            <span>Este producto tiene variantes</span>
+          </label>
+        </div>
+
+        <p class="campo__ayuda">
+          @if (conVariantes()) {
+            Cada variante lleva su propio SKU. El UPC puede repetirse entre ellas.
+          } @else {
+            Un producto sin variantes lleva un solo SKU, que es lo que recibe los movimientos.
+          }
+        </p>
+
+        <div class="filas" [formGroup]="formulario">
+          @for (fila of filas.controls; track $index) {
+            <div class="fila-sku" [formGroup]="fila">
+              <label class="campo">
+                <span class="campo__etiqueta">SKU</span>
+                <input type="text" formControlName="sku" spellcheck="false" />
+              </label>
+
+              <label class="campo">
+                <span class="campo__etiqueta">UPC</span>
+                <input type="text" formControlName="upc" inputmode="numeric" spellcheck="false" />
+              </label>
+
+              @if (conVariantes()) {
+                <label class="campo">
+                  <span class="campo__etiqueta">Variante</span>
+                  <input type="text" formControlName="varianteNombre" placeholder="color" />
+                </label>
+
+                <label class="campo">
+                  <span class="campo__etiqueta">Valor</span>
+                  <input type="text" formControlName="varianteValor" placeholder="negro" />
+                </label>
+
+                <button
+                  type="button"
+                  class="fila-sku__quitar"
+                  [disabled]="filas.length === 1"
+                  (click)="quitarFila($index)"
+                >
+                  Quitar
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (conVariantes()) {
+          <button type="button" class="boton boton--sutil variantes__agregar" (click)="agregarFila()">
+            Agregar otra variante
+          </button>
+        }
+      </div>
+    }
+
+    @if (editando()) {
+      <label class="interruptor">
+        <input type="checkbox" formControlName="activo" />
+        <span>
+          Producto activo
+          <span class="campo__ayuda">Un producto desactivado deja de publicarse en todos los canales.</span>
+        </span>
+      </label>
+    }
+
+    @if (esOperador()) {
+      <div class="acciones">
+        <button type="submit" class="boton" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear producto' }}
+        </button>
+
+        @if (editando()) {
+          <button type="button" class="boton boton--peligro" [disabled]="guardando()" (click)="eliminar()">
+            Eliminar
+          </button>
+          <span class="campo__ayuda">
+            Solo se puede eliminar un producto que nunca tuvo movimientos.
+          </span>
+        }
+      </div>
+    } @else {
+      <p class="aviso">Solo un operador puede modificar el catálogo.</p>
+    }
+  </form>
+
+  @if (editando() && esOperador()) {
+    <section class="agregar">
+      <h3>Agregar una variante</h3>
+
+      <form class="fila-sku" [formGroup]="filaNueva" (ngSubmit)="agregarVariante()" novalidate>
+        <label class="campo">
+          <span class="campo__etiqueta">SKU</span>
+          <input type="text" formControlName="sku" spellcheck="false" />
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">UPC</span>
+          <input type="text" formControlName="upc" inputmode="numeric" spellcheck="false" />
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Variante</span>
+          <input type="text" formControlName="varianteNombre" placeholder="color" />
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Valor</span>
+          <input type="text" formControlName="varianteValor" placeholder="rojo" />
+        </label>
+
+        <button type="submit" class="boton fila-sku__accion" [disabled]="guardando()">Agregar</button>
+      </form>
+    </section>
+
+    <section class="listado">
+      <h3>SKUs de este producto</h3>
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">SKU</th>
+            <th scope="col">UPC</th>
+            <th scope="col">Variante</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sku of existente()!.skus; track sku.id) {
+            <tr>
+              <td class="cifra">{{ sku.sku }}</td>
+              <td class="cifra">{{ sku.upc ?? '—' }}</td>
+              <td>
+                @if (sku.varianteValor) {
+                  {{ sku.varianteNombre }}: {{ sku.varianteValor }}
+                } @else {
+                  Sin variantes
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</section>

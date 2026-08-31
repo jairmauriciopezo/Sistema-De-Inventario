@@ -1,0 +1,71 @@
+<section class="catalogo">
+  <header class="catalogo__cabecera">
+    <div>
+      <p class="eyebrow">Catálogo</p>
+      <h2>Productos</h2>
+    </div>
+    @if (esOperador()) {
+      <a class="boton" routerLink="/catalogo/nuevo">Crear producto</a>
+    }
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="catalogo__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>Todavía no hay productos.</p>
+      @if (esOperador()) {
+        <a class="boton" routerLink="/catalogo/nuevo">Crear el primero</a>
+      } @else {
+        <p class="catalogo__estado">Un operador tiene que darlos de alta.</p>
+      }
+    </div>
+  } @else {
+    <table class="libro-tabla">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">Marca</th>
+          <th scope="col">SKU</th>
+          <th scope="col">Variantes</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (producto of lista(); track producto.id) {
+          <tr
+            class="fila"
+            [class.fila--inactiva]="!producto.activo"
+            tabindex="0"
+            (click)="router.navigate(['/catalogo', producto.id])"
+            (keydown.enter)="router.navigate(['/catalogo', producto.id])"
+          >
+            <td class="cifra">{{ producto.codigo }}</td>
+            <td>{{ producto.nombre }}</td>
+            <td>{{ producto.marca ?? '—' }}</td>
+            <td>
+              @if (producto.skus.length === 1) {
+                <span class="cifra">{{ producto.skus[0].sku }}</span>
+              } @else {
+                {{ producto.skus.length }} SKUs
+              }
+            </td>
+            <td class="fila__variantes">{{ variantes(producto) }}</td>
+            <td>
+              @if (producto.activo) {
+                <span class="estado estado--activo">Activo</span>
+              } @else {
+                <span class="estado estado--inactivo">Desactivado</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
