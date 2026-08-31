@@ -32,9 +32,12 @@ class CrearUsuarioRunnerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.inventario.LimpiezaDeDatos limpieza;
+
     @BeforeEach
     void preparar() {
-        usuarioRepository.deleteAll();
+        limpieza.todo();
     }
 
     private CrearUsuarioRunner runnerCon(String password) {
