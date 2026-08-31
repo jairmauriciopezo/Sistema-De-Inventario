@@ -41,3 +41,46 @@ export interface ErrorApi {
   mensaje: string;
   campos: { campo: string; mensaje: string }[];
 }
+
+export interface CanalPrecio {
+  canal: string;
+  nombre: string;
+  precio: number | null;
+  skuExterno: string | null;
+  canalActivo: boolean;
+}
+
+export interface SkuDetalle extends Sku {
+  /** SUM(movimiento.cantidad): calculado, nunca almacenado. */
+  stock: number;
+  costoPromedio: number | null;
+  canales: CanalPrecio[];
+}
+
+export interface ProductoDetalle {
+  id: string;
+  codigo: string;
+  nombre: string;
+  marca: string | null;
+  activo: boolean;
+  /** Llega con US-03. */
+  fotoUrl: string | null;
+  stockTotal: number;
+  skus: SkuDetalle[];
+}
+
+export interface Movimiento {
+  id: string;
+  tipo: string;
+  cantidad: number;
+  ocurridoEn: string;
+  canalOrigen: string;
+  motivo: string | null;
+  referencia: string | null;
+  costoUnitario: number | null;
+  costoPromedioResultante: number | null;
+  usuario: string;
+  /** Derivado: existe una fila inversa que lo apunta. */
+  anulado: boolean;
+  anulaA: string | null;
+}

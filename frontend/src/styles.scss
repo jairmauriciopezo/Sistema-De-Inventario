@@ -67,6 +67,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Red ink for what leaves, as in a hand-kept ledger. Global, because every
+   screen that shows a movement needs it -- it lived scoped inside the login
+   and so never reached the product history. */
+.cifra--cargo {
+  color: var(--cargo);
+}
+
 .campo {
   display: flex;
   flex-direction: column;
@@ -173,10 +180,25 @@ input[type='checkbox'] {
   color: var(--cargo);
 }
 
+/* A wide table scrolls inside its own box instead of pushing the page sideways.
+   Hiding columns on a phone was the other option and it is worse: the operator
+   in the warehouse may be looking for exactly the column that got dropped. */
+.tabla-scroll {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+}
+
 /* Greenbar table: the ledger look, reused by every listing. */
 .libro-tabla {
   border-collapse: collapse;
-  width: 100%;
+  min-width: 100%;
+}
+
+/* Only what must not break: headers, codes and figures. Prose -- a motive, a
+   product name -- wraps, or a long one drags the whole table off screen. */
+.libro-tabla thead th,
+.libro-tabla .cifra {
+  white-space: nowrap;
 }
 
 .libro-tabla th,

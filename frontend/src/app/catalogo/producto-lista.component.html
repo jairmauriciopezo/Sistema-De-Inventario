@@ -9,12 +9,29 @@
     }
   </header>
 
+  <!-- US-04: buscar por nombre, SKU y UPC filtrando mientras se escribe. -->
+  <label class="buscador">
+    <span class="campo__etiqueta">Buscar</span>
+    <input
+      type="search"
+      [formControl]="busqueda"
+      placeholder="Nombre, marca, código, SKU o código de barras"
+      autocomplete="off"
+      spellcheck="false"
+    />
+  </label>
+
   @if (error(); as mensaje) {
     <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
   }
 
   @if (cargando()) {
     <p class="catalogo__estado">Cargando…</p>
+  } @else if (lista().length === 0 && busqueda.value) {
+    <div class="vacio">
+      <p>Ningún producto coincide con «{{ busqueda.value }}».</p>
+      <button type="button" class="boton boton--sutil" (click)="limpiar()">Ver todo el catálogo</button>
+    </div>
   } @else if (lista().length === 0) {
     <div class="vacio">
       <p>Todavía no hay productos.</p>
@@ -25,7 +42,8 @@
       }
     </div>
   } @else {
-    <table class="libro-tabla">
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
       <thead>
         <tr>
           <th scope="col">Código</th>
@@ -66,6 +84,7 @@
           </tr>
         }
       </tbody>
-    </table>
+      </table>
+    </div>
   }
 </section>
