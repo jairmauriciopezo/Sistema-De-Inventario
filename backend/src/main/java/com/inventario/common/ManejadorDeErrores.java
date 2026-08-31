@@ -62,6 +62,6 @@ public class ManejadorDeErrores {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> integridad(DataIntegrityViolationException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.de(
-                "Otro registro del catalogo ya usa alguno de esos valores. Recarga y vuelve a intentar."));
+                "Otro registro del catálogo ya usa alguno de esos valores. Recarga y vuelve a intentar."));
     }
 }

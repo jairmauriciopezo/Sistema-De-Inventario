@@ -68,7 +68,7 @@ public class CargaMasivaService {
             ProblemaCarga primero = resultado.errores().getFirst();
             throw new ConflictoDeCatalogo(
                     "El archivo tiene " + resultado.errores().size()
-                            + " error(es) y no se guardo ninguna fila. El primero, en la fila "
+                            + " error(es) y no se guardó ninguna fila. El primero, en la fila "
                             + primero.filas().getFirst() + ": " + primero.mensaje());
         }
 
@@ -132,7 +132,7 @@ public class CargaMasivaService {
                 nombres.add(nombre.substring(barra + 1).trim().toLowerCase(Locale.ROOT));
             }
         } catch (IOException ex) {
-            throw new ConflictoDeCatalogo("No se pudo leer el ZIP de imagenes.");
+            throw new ConflictoDeCatalogo("No se pudo leer el ZIP de imágenes.");
         }
         return nombres;
     }

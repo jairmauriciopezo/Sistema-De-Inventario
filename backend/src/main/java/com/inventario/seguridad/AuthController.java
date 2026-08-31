@@ -46,7 +46,7 @@ public class AuthController {
         } catch (AuthenticationException ex) {
             // One message for every failure: wrong password, unknown username
             // and deactivated usuario are indistinguishable from outside.
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales invalidas");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
         }
 
         // Session fixation defence. Authenticating from a controller bypasses

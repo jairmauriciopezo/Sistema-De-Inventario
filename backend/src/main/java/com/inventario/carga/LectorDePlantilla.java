@@ -33,7 +33,7 @@ public class LectorDePlantilla {
         try (Workbook libro = new XSSFWorkbook(entrada)) {
             Sheet hoja = libro.getSheetAt(0);
             if (hoja == null || hoja.getPhysicalNumberOfRows() == 0) {
-                throw new ConflictoDeCatalogo("El archivo esta vacio.");
+                throw new ConflictoDeCatalogo("El archivo está vacío.");
             }
 
             Map<ColumnaPlantilla, Integer> columnas = ubicarColumnas(hoja.getRow(hoja.getFirstRowNum()));

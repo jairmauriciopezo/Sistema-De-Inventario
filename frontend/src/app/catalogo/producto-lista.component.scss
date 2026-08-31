@@ -23,6 +23,16 @@
   text-decoration: none;
 }
 
+.catalogo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.catalogo__acciones .boton {
+  text-decoration: none;
+}
+
 .buscador {
   display: flex;
   flex-direction: column;

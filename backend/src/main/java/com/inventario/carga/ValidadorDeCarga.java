@@ -62,7 +62,7 @@ public class ValidadorDeCarga {
         for (FilaCarga fila : filas) {
             if (vacio(fila.productoCodigo())) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "producto_codigo",
-                        "Falta el codigo del producto."));
+                        "Falta el código del producto."));
             }
             if (vacio(fila.nombre())) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "nombre", "Falta el nombre."));
@@ -72,7 +72,7 @@ public class ValidadorDeCarga {
             }
             if (fila.esVariante() && vacio(fila.varianteNombre())) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "variante_nombre",
-                        "La variante '" + fila.varianteValor() + "' no dice de que es, por ejemplo 'color'."));
+                        "La variante '" + fila.varianteValor() + "' no dice de qué es, por ejemplo 'color'."));
             }
         }
     }
@@ -82,7 +82,7 @@ public class ValidadorDeCarga {
         agrupar(filas, FilaCarga::sku).forEach((sku, delSku) -> {
             if (delSku.size() > 1) {
                 errores.add(ProblemaCarga.en(numeros(delSku), "sku",
-                        "El SKU '" + delSku.getFirst().sku() + "' esta repetido en el archivo."));
+                        "El SKU '" + delSku.getFirst().sku() + "' está repetido en el archivo."));
             }
         });
     }
@@ -91,7 +91,7 @@ public class ValidadorDeCarga {
         for (FilaCarga fila : filas) {
             if (!vacio(fila.sku()) && skuRepository.existsBySkuIgnoreCase(fila.sku())) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "sku",
-                        "El SKU '" + fila.sku() + "' ya existe en el catalogo."));
+                        "El SKU '" + fila.sku() + "' ya existe en el catálogo."));
             }
         }
     }
@@ -131,7 +131,7 @@ public class ValidadorDeCarga {
             porVariante.forEach((valor, mismas) -> {
                 if (mismas.size() > 1) {
                     errores.add(ProblemaCarga.en(numeros(mismas), "variante_valor",
-                            "La variante '" + mismas.getFirst().varianteValor() + "' esta repetida en el producto '"
+                            "La variante '" + mismas.getFirst().varianteValor() + "' está repetida en el producto '"
                                     + mismas.getFirst().productoCodigo() + "'."));
                 }
             });
@@ -164,7 +164,7 @@ public class ValidadorDeCarga {
             String valor = delProducto.getFirst().productoCodigo();
             if (!vacio(valor) && productoRepository.existsByCodigoIgnoreCase(valor)) {
                 errores.add(ProblemaCarga.en(delProducto.getFirst().numeroFila(), "producto_codigo",
-                        "El producto '" + valor + "' ya existe en el catalogo."));
+                        "El producto '" + valor + "' ya existe en el catálogo."));
             }
         });
     }
@@ -178,10 +178,10 @@ public class ValidadorDeCarga {
             if (nombresEnZip == null) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "foto_archivo",
                         "La fila referencia la foto '" + fila.fotoArchivo()
-                                + "' pero no se adjunto ningun ZIP de imagenes."));
+                                + "' pero no se adjuntó ningún ZIP de imágenes."));
             } else if (!nombresEnZip.contains(clave(fila.fotoArchivo()))) {
                 errores.add(ProblemaCarga.en(fila.numeroFila(), "foto_archivo",
-                        "La foto '" + fila.fotoArchivo() + "' no esta en el ZIP de imagenes."));
+                        "La foto '" + fila.fotoArchivo() + "' no está en el ZIP de imágenes."));
             }
         }
     }
@@ -196,7 +196,7 @@ public class ValidadorDeCarga {
             if (mismas.size() > 1) {
                 advertencias.add(ProblemaCarga.en(numeros(mismas), "upc",
                         "El UPC '" + mismas.getFirst().upc() + "' se repite en "
-                                + mismas.size() + " SKUs. Se permite, pero al escanearlo habra que elegir."));
+                                + mismas.size() + " SKUs. Se permite, pero al escanearlo habrá que elegir."));
             }
         });
     }

@@ -393,7 +393,7 @@ class CargaMasivaApiTest {
         mockMvc.perform(multipart("/api/catalogo/carga").file(archivo)
                         .with(csrf()).session(sesion("operador")))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.mensaje").value(containsString("no se guardo ninguna fila")));
+                .andExpect(jsonPath("$.mensaje").value(containsString("no se guardó ninguna fila")));
 
         // Las dos primeras filas eran validas y tampoco quedaron.
         assertThat(productoRepository.count()).isZero();

@@ -86,7 +86,7 @@ class CrearUsuarioRunnerTest {
     void rechazaRolInvalido() {
         assertThatThrownBy(() -> runnerCon("clave-de-prueba").crear(args("nuevo", "ADMIN")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Rol invalido");
+                .hasMessageContaining("Rol inválido");
 
         assertThat(usuarioRepository.count()).isZero();
     }

@@ -71,7 +71,7 @@ public class CargaController {
 
     private InputStream abrir(MultipartFile archivo) throws IOException {
         if (archivo == null || archivo.isEmpty()) {
-            throw new ConflictoDeCatalogo("Adjunta el archivo .xlsx del catalogo.");
+            throw new ConflictoDeCatalogo("Adjunta el archivo .xlsx del catálogo.");
         }
         return archivo.getInputStream();
     }

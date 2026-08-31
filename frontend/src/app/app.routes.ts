@@ -22,6 +22,13 @@ export const routes: Routes = [
           import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
       },
       {
+        // Antes de catalogo/:id a proposito: una ruta con parametro se traga
+        // cualquier segmento, y /catalogo/cargar acabaria pidiendo la ficha de
+        // un producto llamado "cargar".
+        path: 'catalogo/cargar',
+        loadComponent: () => import('./carga/carga.component').then((m) => m.CargaComponent),
+      },
+      {
         // US-04: la ficha es lo que se ve al abrir un producto; editarlo es un
         // paso aparte, como separan las historias.
         path: 'catalogo/:id',
