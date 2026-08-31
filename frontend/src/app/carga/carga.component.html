@@ -11,6 +11,9 @@
     <div class="cerrado">
       <p class="cerrado__titulo">
         Se cargaron {{ hecho.productosCreados }} productos y {{ hecho.skusCreados }} SKUs.
+        @if (hecho.fotosAsociadas > 0) {
+          <br />Se asociaron {{ hecho.fotosAsociadas }} fotos.
+        }
       </p>
       <p class="campo__ayuda">
         Todos quedaron con stock cero. El inventario inicial se registra por separado.
@@ -41,8 +44,9 @@
           <span class="campo__etiqueta">Imágenes (.zip) · opcional</span>
           <input type="file" accept=".zip" (change)="elegirImagenes($event)" />
           <span class="campo__ayuda">
-            Solo hace falta si alguna fila indica una foto. El sistema comprueba que cada foto
-            nombrada esté dentro del ZIP.
+            Imágenes JPG o PNG sueltas, sin carpeta. Cada archivo se llama como el código de
+            su producto, por ejemplo <span class="cifra">P001.jpg</span>, y desde 1000×1000
+            píxeles. Todas las variantes de un producto comparten esa foto.
           </span>
         </label>
 
@@ -89,7 +93,7 @@
                 <thead>
                   <tr>
                     <th scope="col">Dónde</th>
-                    <th scope="col">Columna</th>
+                    <th scope="col">Columna o archivo</th>
                     <th scope="col">Qué pasa</th>
                   </tr>
                 </thead>
@@ -117,7 +121,7 @@
                 <thead>
                   <tr>
                     <th scope="col">Dónde</th>
-                    <th scope="col">Columna</th>
+                    <th scope="col">Columna o archivo</th>
                     <th scope="col">Qué pasa</th>
                   </tr>
                 </thead>

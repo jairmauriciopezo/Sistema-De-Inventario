@@ -95,9 +95,14 @@ describe('CargaComponent', () => {
     expect(componente.puedeGuardar()).toBeTrue();
 
     componente.importar();
-    http.expectOne('/api/catalogo/carga').flush({ productosCreados: 2, skusCreados: 3 });
+    http.expectOne('/api/catalogo/carga').flush({
+      productosCreados: 2,
+      skusCreados: 3,
+      fotosAsociadas: 2,
+    });
 
     expect(componente.resultado()?.skusCreados).toBe(3);
+    expect(componente.resultado()?.fotosAsociadas).toBe(2);
     expect(componente.previa()).toBeNull();
   });
 
@@ -138,5 +143,23 @@ describe('CargaComponent', () => {
     expect(componente.filas({ filas: [7], columna: 'sku', mensaje: '' })).toBe('Fila 7');
     expect(componente.filas({ filas: [2, 3], columna: 'sku', mensaje: '' })).toBe('Filas 2 y 3');
     expect(componente.filas({ filas: [2, 3, 7], columna: 'sku', mensaje: '' })).toBe('Filas 2, 3 y 7');
+  });
+
+  it('un problema de imagen se nombra por el ZIP, no por una fila', () => {
+    // Un error de imagen no viene de ninguna fila del Excel; decir
+    // «Fila undefined» seria peor que nombrar el archivo.
+    expect(componente.filas({ filas: [], columna: 'P001.jpg', mensaje: '' })).toBe('En el ZIP');
+  });
+
+  it('un error de imagen tambien impide guardar', () => {
+    componente.elegirArchivo(evento(xlsx));
+    componente.elegirImagenes(evento(zip));
+    componente.revisar();
+    http.expectOne('/api/catalogo/carga/vista-previa').flush({
+      ...limpia,
+      errores: [{ filas: [], columna: 'P001.jpg', mensaje: "'P001.jpg' mide 800x800 y el mínimo es 1000x1000." }],
+    });
+
+    expect(componente.puedeGuardar()).toBeFalse();
   });
 });
