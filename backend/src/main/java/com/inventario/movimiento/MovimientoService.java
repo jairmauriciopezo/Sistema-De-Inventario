@@ -4,13 +4,17 @@ import com.inventario.catalogo.Sku;
 import com.inventario.catalogo.SkuRepository;
 import com.inventario.common.ConflictoDeCatalogo;
 import com.inventario.common.NoEncontrado;
+import com.inventario.catalogo.dto.MovimientoResponse;
+import com.inventario.movimiento.dto.AjustarPorConteoRequest;
 import com.inventario.movimiento.dto.ProgresoConteo;
+import com.inventario.movimiento.dto.ResultadoAjuste;
 import com.inventario.movimiento.dto.RegistrarInventarioInicialRequest;
 import com.inventario.usuario.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -99,6 +103,55 @@ public class MovimientoService {
                 // and the ledger reads in the order things were decided.
                 .ocurridoEn(OffsetDateTime.now())
                 .build());
+    }
+
+    /**
+     * US-08: the count of a physical shelf against what the system has.
+     *
+     * <p>The difference is computed here and never taken from the request: the
+     * operator counts a shelf, and between that and the form being sent a sale
+     * may have moved the stock. What they send is what they saw; the system
+     * decides what that means.
+     *
+     * <p>Only this SKU's row is locked, so counting one shelf never blocks the
+     * rest of the inventory -- the count goes shelf by shelf.
+     */
+    @Transactional
+    public ResultadoAjuste ajustarPorConteo(UUID skuId, AjustarPorConteoRequest peticion, Usuario usuario) {
+        Sku sku = skuRepository.bloquearParaConteo(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+
+        long stockAnterior = stockDe(skuId);
+        long diferencia = peticion.cantidadContada() - stockAnterior;
+
+        if (diferencia == 0) {
+            // US-08: "si la cantidad contada coincide con el stock registrado,
+            // no se genera movimiento". A movement of zero would be a lie in
+            // the ledger and the CHECK of V6 rejects it anyway.
+            return new ResultadoAjuste(stockAnterior, peticion.cantidadContada(), 0, stockAnterior, null);
+        }
+
+        Movimiento ajuste = movimientoRepository.save(Movimiento.builder()
+                .sku(sku)
+                .tipo(TipoMovimiento.AJUSTE_CONTEO)
+                .cantidad((int) diferencia)
+                .motivo(peticion.motivo().trim())
+                .canalOrigen(CanalOrigen.INTERNO)
+                .usuario(usuario)
+                .ocurridoEn(OffsetDateTime.now())
+                .build());
+
+        return new ResultadoAjuste(stockAnterior, peticion.cantidadContada(), (int) diferencia,
+                peticion.cantidadContada(), MovimientoResponse.recienCreado(ajuste));
+    }
+
+    /** Rule 1: the stock is the sum of the movements, computed on the spot. */
+    @Transactional(readOnly = true)
+    public long stockDe(UUID skuId) {
+        return movimientoRepository.sumarCantidadPorSku(List.of(skuId)).stream()
+                .map(fila -> ((Number) fila[1]).longValue())
+                .findFirst()
+                .orElse(0L);
     }
 
     /** US-09: counted versus pending, so the count can go shelf by shelf. */

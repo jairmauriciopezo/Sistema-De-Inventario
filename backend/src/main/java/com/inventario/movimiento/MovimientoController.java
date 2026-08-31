@@ -1,7 +1,9 @@
 package com.inventario.movimiento;
 
 import com.inventario.catalogo.dto.MovimientoResponse;
+import com.inventario.movimiento.dto.AjustarPorConteoRequest;
 import com.inventario.movimiento.dto.AnularMovimientoRequest;
+import com.inventario.movimiento.dto.ResultadoAjuste;
 import com.inventario.movimiento.dto.ProgresoConteo;
 import com.inventario.movimiento.dto.RegistrarInventarioInicialRequest;
 import com.inventario.seguridad.UsuarioAutenticado;
@@ -58,6 +60,15 @@ public class MovimientoController {
                                      @AuthenticationPrincipal UsuarioAutenticado autenticado) {
         return MovimientoResponse.recienCreado(
                 movimientoService.anular(id, peticion.motivo(), usuario(autenticado)));
+    }
+
+    /** US-08: adjust one SKU against what was physically counted. */
+    @PostMapping("/skus/{id}/ajuste-conteo")
+    @PreAuthorize("hasRole('OPERADOR')")
+    public ResultadoAjuste ajustePorConteo(@PathVariable UUID id,
+                                           @Valid @RequestBody AjustarPorConteoRequest peticion,
+                                           @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return movimientoService.ajustarPorConteo(id, peticion, usuario(autenticado));
     }
 
     /** Readable by both roles: knowing what is left to count is not a write. */
