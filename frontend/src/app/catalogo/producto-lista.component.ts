@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
-import { Producto } from './producto.model';
+import { Producto, ProgresoConteo } from './producto.model';
 import { ProductoService } from './producto.service';
 
 @Component({
@@ -23,6 +23,9 @@ export class ProductoListaComponent implements OnInit, OnDestroy {
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly esOperador = this.auth.esOperador;
+
+  /** US-09: cuántos SKUs ya se contaron y cuántos siguen pendientes. */
+  readonly progreso = signal<ProgresoConteo | null>(null);
 
   /** US-04: la búsqueda filtra mientras se escribe. */
   readonly busqueda = new FormControl('', { nonNullable: true });
@@ -45,6 +48,11 @@ export class ProductoListaComponent implements OnInit, OnDestroy {
       });
 
     this.cargar();
+    this.productos.progresoDelConteo().subscribe({
+      next: (progreso) => this.progreso.set(progreso),
+      // El avance es informativo: si falla, el catálogo se sigue viendo.
+      error: () => this.progreso.set(null),
+    });
   }
 
   ngOnDestroy(): void {

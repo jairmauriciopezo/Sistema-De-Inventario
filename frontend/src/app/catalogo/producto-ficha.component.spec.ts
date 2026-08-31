@@ -25,6 +25,7 @@ const detalle: ProductoDetalle = {
       activo: true,
       stock: 5,
       costoPromedio: null,
+      contado: false,
       canales: [
         { canal: 'WEB', nombre: 'Página web', precio: null, skuExterno: null, canalActivo: false },
       ],
@@ -38,6 +39,7 @@ const detalle: ProductoDetalle = {
       activo: true,
       stock: 10,
       costoPromedio: 52.5,
+      contado: false,
       canales: [
         { canal: 'WEB', nombre: 'Página web', precio: 189.9, skuExterno: 'W-1', canalActivo: true },
       ],

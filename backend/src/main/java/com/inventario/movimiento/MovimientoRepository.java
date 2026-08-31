@@ -72,6 +72,16 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, UUID> {
             """)
     List<Movimiento> inventarioInicialVivoDe(UUID skuId);
 
+    /** US-09: which of these SKUs already carry a live initial inventory. */
+    @Query("""
+            SELECT DISTINCT m.sku.id FROM Movimiento m
+            WHERE m.sku.id IN :skuIds
+              AND m.tipo = com.inventario.movimiento.TipoMovimiento.INVENTARIO_INICIAL
+              AND m.movimientoAnulado IS NULL
+              AND NOT EXISTS (SELECT 1 FROM Movimiento a WHERE a.movimientoAnulado = m)
+            """)
+    List<UUID> skusConInventarioInicialVivo(Collection<UUID> skuIds);
+
     /** US-09: how many SKUs already carry a live initial inventory. */
     @Query("""
             SELECT COUNT(DISTINCT m.sku.id) FROM Movimiento m

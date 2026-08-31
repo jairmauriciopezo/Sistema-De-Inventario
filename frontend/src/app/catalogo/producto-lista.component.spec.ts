@@ -39,6 +39,7 @@ describe('ProductoListaComponent', () => {
 
   it('carga el catálogo al abrirse', () => {
     fixture.detectChanges();
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
 
     const peticion = http.expectOne('/api/productos');
     expect(peticion.request.method).toBe('GET');
@@ -51,6 +52,8 @@ describe('ProductoListaComponent', () => {
   it('un producto sin variantes no se anuncia como "1 variante"', () => {
     // Sin variantes igual hay un SKU: es lo que recibe los movimientos.
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne('/api/productos').flush([]);
 
     const sinVariantes = producto({
@@ -64,6 +67,8 @@ describe('ProductoListaComponent', () => {
 
   it('lista los valores de las variantes cuando las hay', () => {
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne('/api/productos').flush([]);
 
     const conVariantes = producto({
@@ -78,6 +83,8 @@ describe('ProductoListaComponent', () => {
 
   it('un fallo de carga deja un mensaje y no cuelga el estado', () => {
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne('/api/productos').error(new ProgressEvent('error'));
 
     expect(componente.error()).toContain('No se pudo cargar');
@@ -89,6 +96,8 @@ describe('ProductoListaComponent', () => {
     expect(auth.esOperador()).toBeFalse();
 
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne('/api/productos').flush([]);
 
     const html = (fixture.nativeElement as HTMLElement).innerHTML;

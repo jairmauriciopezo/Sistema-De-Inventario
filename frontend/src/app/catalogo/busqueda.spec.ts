@@ -27,6 +27,7 @@ describe('ProductoListaComponent · búsqueda', () => {
 
   it('la carga inicial no lleva parámetro de búsqueda', () => {
     fixture.detectChanges();
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     const peticion = http.expectOne((r) => r.url === '/api/productos');
     expect(peticion.request.params.has('q')).toBeFalse();
     peticion.flush([]);
@@ -34,6 +35,8 @@ describe('ProductoListaComponent · búsqueda', () => {
 
   it('teclear manda una sola petición con el texto', fakeAsync(() => {
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne((r) => r.url === '/api/productos').flush([]);
 
     // Tres pulsaciones seguidas son una pausa, no tres búsquedas.
@@ -48,6 +51,8 @@ describe('ProductoListaComponent · búsqueda', () => {
 
   it('no repite la búsqueda si el texto no cambió', fakeAsync(() => {
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne((r) => r.url === '/api/productos').flush([]);
 
     componente.busqueda.setValue('aviator');
@@ -61,6 +66,8 @@ describe('ProductoListaComponent · búsqueda', () => {
 
   it('limpiar vuelve al catálogo completo', fakeAsync(() => {
     fixture.detectChanges();
+    // US-09: la lista pide tambien el avance del conteo.
+    http.expectOne('/api/inventario-inicial/progreso').flush({ contados: 0, pendientes: 0 });
     http.expectOne((r) => r.url === '/api/productos').flush([]);
 
     componente.busqueda.setValue('nada');

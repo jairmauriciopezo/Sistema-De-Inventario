@@ -36,6 +36,11 @@ export interface ActualizarProducto {
   activo: boolean;
 }
 
+export interface ProgresoConteo {
+  contados: number;
+  pendientes: number;
+}
+
 /** Shape of the error body the backend sends; safe to show verbatim. */
 export interface ErrorApi {
   mensaje: string;
@@ -54,6 +59,11 @@ export interface SkuDetalle extends Sku {
   /** SUM(movimiento.cantidad): calculado, nunca almacenado. */
   stock: number;
   costoPromedio: number | null;
+  /**
+   * US-09: si ya tiene inventario inicial vivo. El stock no lo dice — un
+   * estante vacío contado también es cero.
+   */
+  contado: boolean;
   canales: CanalPrecio[];
 }
 

@@ -15,5 +15,11 @@ public record SkuDetalleResponse(
         long stock,
         /** Null while the SKU has no movement carrying an average cost. */
         BigDecimal costoPromedio,
+        /**
+         * US-09: whether this SKU already carries a live initial inventory.
+         * Stock does not answer it -- a counted empty shelf is zero too -- and
+         * without it the screen offers an action the backend will refuse.
+         */
+        boolean contado,
         List<CanalPrecioResponse> canales) {
 }

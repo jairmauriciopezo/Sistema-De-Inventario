@@ -2,6 +2,9 @@
   @if (error(); as mensaje) {
     <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
   }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
 
   @if (cargando()) {
     <p class="ficha__estado">Cargando…</p>
@@ -115,9 +118,43 @@
             </table>
           </div>
 
-          <button type="button" class="boton boton--sutil" (click)="alternarHistorial(sku)">
-            {{ skuAbierto() === sku.id ? 'Ocultar historial' : 'Ver historial' }}
-          </button>
+          <div class="sku__acciones">
+            <button type="button" class="boton boton--sutil" (click)="alternarHistorial(sku)">
+              {{ skuAbierto() === sku.id ? 'Ocultar historial' : 'Ver historial' }}
+            </button>
+
+            @if (esOperador()) {
+              @if (sku.contado) {
+                <!-- Ofrecerlo aquí sería ofrecer algo que el backend va a
+                     rechazar: para corregirlo hay que anular primero. -->
+                <span class="marca-contado">Inventario inicial registrado</span>
+              } @else {
+                <button type="button" class="boton boton--sutil" (click)="abrirConteo(sku)">
+                  {{ contando() === sku.id ? 'Cancelar' : 'Registrar inventario inicial' }}
+                </button>
+              }
+            }
+          </div>
+
+          @if (contando() === sku.id) {
+            <form class="conteo" [formGroup]="conteo" (ngSubmit)="registrarConteo(sku)" novalidate>
+              <label class="campo">
+                <span class="campo__etiqueta">Cantidad contada</span>
+                <input type="number" formControlName="cantidad" min="0" step="1" />
+                <span class="campo__ayuda">Un estante vacío se cuenta como cero.</span>
+              </label>
+
+              <label class="campo">
+                <span class="campo__etiqueta">Fecha del conteo</span>
+                <input type="date" formControlName="ocurridoEn" />
+                <span class="campo__ayuda">En blanco es hoy.</span>
+              </label>
+
+              <button type="submit" class="boton conteo__accion" [disabled]="guardando()">
+                {{ guardando() ? 'Registrando…' : 'Registrar' }}
+              </button>
+            </form>
+          }
 
           @if (skuAbierto() === sku.id) {
             @if (cargandoHistorial()) {
@@ -136,6 +173,9 @@
                     <th scope="col">Origen</th>
                     <th scope="col">Usuario</th>
                     <th scope="col" class="derecha">Cantidad</th>
+                    @if (esOperador()) {
+                      <th scope="col"><span class="oculto">Acciones</span></th>
+                    }
                   </tr>
                 </thead>
                 <tbody>
@@ -159,12 +199,40 @@
                       <td class="cifra derecha" [class.cifra--cargo]="movimiento.cantidad < 0">
                         {{ signo(movimiento.cantidad) }}
                       </td>
+                      @if (esOperador()) {
+                        <td class="derecha">
+                          @if (puedeAnular(movimiento)) {
+                            <button type="button" class="enlace" (click)="abrirAnulacion(movimiento)">
+                              {{ anulando() === movimiento.id ? 'Cancelar' : 'Anular' }}
+                            </button>
+                          }
+                        </td>
+                      }
                     </tr>
+
+                    @if (anulando() === movimiento.id) {
+                      <tr class="anulacion">
+                        <td [attr.colspan]="esOperador() ? 6 : 5">
+                          <form [formGroup]="anulacion" (ngSubmit)="confirmarAnulacion(movimiento, sku)" novalidate>
+                            <label class="campo">
+                              <span class="campo__etiqueta">Motivo de la anulación</span>
+                              <input type="text" formControlName="motivo" placeholder="Conté el estante equivocado" />
+                              <span class="campo__ayuda">
+                                No se borra nada: se registra el movimiento inverso y los dos quedan en el historial.
+                              </span>
+                            </label>
+                            <button type="submit" class="boton boton--peligro" [disabled]="guardando()">
+                              {{ guardando() ? 'Anulando…' : 'Anular movimiento' }}
+                            </button>
+                          </form>
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
                 <tfoot>
                   <tr class="saldo">
-                    <th scope="row" colspan="4">Stock</th>
+                    <th scope="row" [attr.colspan]="esOperador() ? 5 : 4">Stock</th>
                     <td class="cifra derecha">{{ sku.stock }}</td>
                   </tr>
                 </tfoot>
