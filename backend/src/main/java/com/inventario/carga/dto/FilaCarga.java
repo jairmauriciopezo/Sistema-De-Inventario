@@ -1,5 +1,7 @@
 package com.inventario.carga.dto;
 
+import java.util.Map;
+
 /**
  * One row of the spreadsheet, already trimmed.
  *
@@ -15,7 +17,9 @@ public record FilaCarga(
         String upc,
         String varianteNombre,
         String varianteValor,
-        String fotoArchivo) {
+        String fotoArchivo,
+        /** By canal codigo; only the channels this row put a price on. */
+        Map<String, String> precios) {
 
     public boolean esVariante() {
         return varianteValor != null && !varianteValor.isBlank();

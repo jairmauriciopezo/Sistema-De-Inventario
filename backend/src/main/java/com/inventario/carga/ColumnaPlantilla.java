@@ -30,7 +30,14 @@ public enum ColumnaPlantilla {
     /** May not repeat inside a producto_codigo (US-02). */
     VARIANTE_VALOR("variante_valor", false),
     /** Must exist inside the images ZIP when present (US-02). */
-    FOTO_ARCHIVO("foto_archivo", false);
+    FOTO_ARCHIVO("foto_archivo", false),
+
+    // The channel prices the business already keeps in its own spreadsheet.
+    // They land as publicacion rows carrying a price and nothing else: the cap,
+    // the published quantity and the push to the platforms are E5.
+    PRECIO_WEB("precio_web", false),
+    PRECIO_FALABELLA("precio_falabella", false),
+    PRECIO_RIPLEY("precio_ripley", false);
 
     private final String encabezado;
     private final boolean obligatoria;
@@ -50,5 +57,19 @@ public enum ColumnaPlantilla {
 
     public static List<ColumnaPlantilla> todas() {
         return Arrays.asList(values());
+    }
+
+    /** The canal codigo a price column feeds, or null when it is not one. */
+    public String canal() {
+        return switch (this) {
+            case PRECIO_WEB -> "WEB";
+            case PRECIO_FALABELLA -> "FALABELLA";
+            case PRECIO_RIPLEY -> "RIPLEY";
+            default -> null;
+        };
+    }
+
+    public static List<ColumnaPlantilla> precios() {
+        return List.of(PRECIO_WEB, PRECIO_FALABELLA, PRECIO_RIPLEY);
     }
 }

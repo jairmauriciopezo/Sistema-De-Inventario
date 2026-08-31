@@ -41,9 +41,12 @@ final class GeneradorDePlantilla {
             // and forgets to delete them.
             Sheet ejemplos = libro.createSheet("ejemplo");
             encabezados(ejemplos, estiloEncabezado);
-            ejemplo(ejemplos, 1, "P001", "Armazon Aviator", "RayBan", "ARM-AVI", "7501234567890", null, null, "P001.jpg");
-            ejemplo(ejemplos, 2, "P002", "Armazon Wayfarer", "RayBan", "WAY-NEG", "7509999999999", "color", "negro", "P002.jpg");
-            ejemplo(ejemplos, 3, "P002", "Armazon Wayfarer", "RayBan", "WAY-AZU", "7509999999999", "color", "azul", "P002.jpg");
+            ejemplo(ejemplos, 1, "P001", "Armazon Aviator", "RayBan", "ARM-AVI", "7501234567890",
+                    null, null, "P001.jpg", "189.90", "199.90", "195.00");
+            ejemplo(ejemplos, 2, "P002", "Armazon Wayfarer", "RayBan", "WAY-NEG", "7509999999999",
+                    "color", "negro", "P002.jpg", "159.90", "169.90", null);
+            ejemplo(ejemplos, 3, "P002", "Armazon Wayfarer", "RayBan", "WAY-AZU", "7509999999999",
+                    "color", "azul", "P002.jpg", "159.90", "169.90", null);
 
             libro.write(salida);
             return salida.toByteArray();

@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -100,6 +101,14 @@ public class LectorDePlantilla {
     }
 
     private FilaCarga leerFila(Row fila, Map<ColumnaPlantilla, Integer> columnas, int numeroFila) {
+        Map<String, String> precios = new LinkedHashMap<>();
+        for (ColumnaPlantilla columna : ColumnaPlantilla.precios()) {
+            String valor = valor(fila, columnas, columna);
+            if (valor != null) {
+                precios.put(columna.canal(), valor);
+            }
+        }
+
         return new FilaCarga(
                 numeroFila,
                 valor(fila, columnas, ColumnaPlantilla.PRODUCTO_CODIGO),
@@ -109,7 +118,8 @@ public class LectorDePlantilla {
                 valor(fila, columnas, ColumnaPlantilla.UPC),
                 valor(fila, columnas, ColumnaPlantilla.VARIANTE_NOMBRE),
                 valor(fila, columnas, ColumnaPlantilla.VARIANTE_VALOR),
-                valor(fila, columnas, ColumnaPlantilla.FOTO_ARCHIVO));
+                valor(fila, columnas, ColumnaPlantilla.FOTO_ARCHIVO),
+                precios);
     }
 
     private String valor(Row fila, Map<ColumnaPlantilla, Integer> columnas, ColumnaPlantilla columna) {

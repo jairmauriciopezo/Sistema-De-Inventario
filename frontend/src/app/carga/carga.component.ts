@@ -92,9 +92,15 @@ export class CargaComponent {
     this.router.navigate(['/catalogo']);
   }
 
-  /** «filas 2 y 3», «filas 2, 3 y 7»: como se dice en voz alta. */
+  /**
+   * «Fila 7», «Filas 2 y 3»: como se dice en voz alta. Un problema de imagen no
+   * viene de ninguna fila del Excel, así que se nombra por el ZIP.
+   */
   filas(problema: ProblemaCarga): string {
     const numeros = problema.filas;
+    if (numeros.length === 0) {
+      return 'En el ZIP';
+    }
     if (numeros.length === 1) {
       return `Fila ${numeros[0]}`;
     }

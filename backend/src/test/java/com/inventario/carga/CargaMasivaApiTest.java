@@ -27,6 +27,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -100,12 +104,25 @@ class CargaMasivaApiTest {
         }
     }
 
+    /** A real image: the system measures it now, so bytes that are not one fail. */
+    static byte[] imagen(int ancho, int alto, String formato) throws Exception {
+        BufferedImage lienzo = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_RGB);
+        Graphics2D pincel = lienzo.createGraphics();
+        pincel.setColor(Color.DARK_GRAY);
+        pincel.fillRect(0, 0, ancho, alto);
+        pincel.dispose();
+        try (ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+            ImageIO.write(lienzo, formato, salida);
+            return salida.toByteArray();
+        }
+    }
+
     private MockMultipartFile zip(String... nombres) throws Exception {
         try (ByteArrayOutputStream salida = new ByteArrayOutputStream();
              ZipOutputStream zip = new ZipOutputStream(salida)) {
             for (String nombre : nombres) {
                 zip.putNextEntry(new ZipEntry(nombre));
-                zip.write(new byte[]{1, 2, 3});
+                zip.write(imagen(1200, 1200, nombre.toLowerCase().endsWith(".png") ? "png" : "jpg"));
                 zip.closeEntry();
             }
             zip.finish();
