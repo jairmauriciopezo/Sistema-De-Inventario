@@ -24,6 +24,6 @@ public class UsuarioDetallesService implements UserDetailsService {
                 // Deliberately the same message whether the usuario does not
                 // exist or the password is wrong: telling them apart would let
                 // anyone enumerate valid usernames.
-                .orElseThrow(() -> new UsernameNotFoundException("Credenciales invalidas"));
+                .orElseThrow(() -> new UsernameNotFoundException("Credenciales inválidas"));
     }
 }

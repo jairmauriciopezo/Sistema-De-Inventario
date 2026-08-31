@@ -1,0 +1,150 @@
+<section class="carga">
+  <header class="carga__cabecera">
+    <div>
+      <p class="eyebrow">Catálogo</p>
+      <h2>Cargar desde la plantilla</h2>
+    </div>
+    <a class="boton boton--sutil" routerLink="/catalogo">Volver al catálogo</a>
+  </header>
+
+  @if (resultado(); as hecho) {
+    <div class="cerrado">
+      <p class="cerrado__titulo">
+        Se cargaron {{ hecho.productosCreados }} productos y {{ hecho.skusCreados }} SKUs.
+      </p>
+      <p class="campo__ayuda">
+        Todos quedaron con stock cero. El inventario inicial se registra por separado.
+      </p>
+      <button type="button" class="boton" (click)="verCatalogo()">Ver el catálogo</button>
+    </div>
+  } @else {
+    <ol class="pasos">
+      <li class="paso">
+        <h3>1 · Descarga la plantilla</h3>
+        <p class="campo__ayuda">
+          Rellena la hoja «productos». La hoja «ejemplo» es solo para mirar; el sistema no la lee.
+          Las filas que comparten el mismo código de producto se agrupan bajo un producto con
+          varias variantes.
+        </p>
+        <a class="boton boton--sutil" [href]="urlPlantilla" download>Descargar plantilla .xlsx</a>
+      </li>
+
+      <li class="paso">
+        <h3>2 · Elige los archivos</h3>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Catálogo (.xlsx)</span>
+          <input type="file" accept=".xlsx" (change)="elegirArchivo($event)" />
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Imágenes (.zip) · opcional</span>
+          <input type="file" accept=".zip" (change)="elegirImagenes($event)" />
+          <span class="campo__ayuda">
+            Solo hace falta si alguna fila indica una foto. El sistema comprueba que cada foto
+            nombrada esté dentro del ZIP.
+          </span>
+        </label>
+
+        <button type="button" class="boton" [disabled]="!archivo() || trabajando()" (click)="revisar()">
+          {{ trabajando() ? 'Revisando…' : 'Revisar archivo' }}
+        </button>
+      </li>
+    </ol>
+
+    @if (error(); as mensaje) {
+      <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+    }
+
+    @if (previa(); as p) {
+      <section class="previa">
+        <h3>3 · Revisa antes de guardar</h3>
+
+        <dl class="totales">
+          <div>
+            <dt>Productos</dt>
+            <dd class="cifra">{{ p.totalProductos }}</dd>
+          </div>
+          <div>
+            <dt>SKUs</dt>
+            <dd class="cifra">{{ p.totalSkus }}</dd>
+          </div>
+          <div>
+            <dt>Errores</dt>
+            <dd class="cifra" [class.cifra--cargo]="p.errores.length > 0">{{ p.errores.length }}</dd>
+          </div>
+          <div>
+            <dt>Advertencias</dt>
+            <dd class="cifra">{{ p.advertencias.length }}</dd>
+          </div>
+        </dl>
+
+        @if (p.errores.length > 0) {
+          <div class="problemas">
+            <h4 class="problemas__titulo problemas__titulo--error">
+              {{ p.errores.length }} error(es) · no se guardará ninguna fila
+            </h4>
+            <div class="tabla-scroll">
+              <table class="libro-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Dónde</th>
+                    <th scope="col">Columna</th>
+                    <th scope="col">Qué pasa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (problema of p.errores; track $index) {
+                    <tr>
+                      <td class="cifra">{{ filas(problema) }}</td>
+                      <td class="cifra">{{ problema.columna }}</td>
+                      <td>{{ problema.mensaje }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @if (p.advertencias.length > 0) {
+          <div class="problemas">
+            <h4 class="problemas__titulo">
+              {{ p.advertencias.length }} advertencia(s) · no impiden guardar
+            </h4>
+            <div class="tabla-scroll">
+              <table class="libro-tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Dónde</th>
+                    <th scope="col">Columna</th>
+                    <th scope="col">Qué pasa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (problema of p.advertencias; track $index) {
+                    <tr>
+                      <td class="cifra">{{ filas(problema) }}</td>
+                      <td class="cifra">{{ problema.columna }}</td>
+                      <td>{{ problema.mensaje }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @if (puedeGuardar()) {
+          <button type="button" class="boton" [disabled]="trabajando()" (click)="importar()">
+            {{ trabajando() ? 'Guardando…' : 'Guardar ' + p.totalProductos + ' productos' }}
+          </button>
+        } @else {
+          <p class="aviso aviso--error">
+            Corrige el archivo y vuelve a revisarlo. Mientras haya un error, no se guarda ninguna fila.
+          </p>
+        }
+      </section>
+    }
+  }
+</section>

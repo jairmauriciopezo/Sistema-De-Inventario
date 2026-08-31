@@ -162,10 +162,10 @@ describe('ProductoFormComponent (editar)', () => {
     componente.eliminar();
 
     http.expectOne('/api/productos/p1').flush(
-      { mensaje: 'Este producto ya tiene movimientos registrados. Desactivalo en lugar de eliminarlo.', campos: [] },
+      { mensaje: 'Este producto ya tiene movimientos registrados. Desactívalo en lugar de eliminarlo.', campos: [] },
       { status: 409, statusText: 'Conflict' },
     );
 
-    expect(componente.error()).toContain('Desactivalo');
+    expect(componente.error()).toContain('Desactívalo');
   });
 });

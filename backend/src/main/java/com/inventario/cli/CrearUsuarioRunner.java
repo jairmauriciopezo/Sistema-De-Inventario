@@ -91,7 +91,7 @@ public class CrearUsuarioRunner implements ApplicationRunner {
         String password = lectorPassword.leer();
         if (password.length() < LARGO_MINIMO_PASSWORD) {
             throw new IllegalArgumentException(
-                    "La contrasena debe tener al menos " + LARGO_MINIMO_PASSWORD + " caracteres");
+                    "La contraseña debe tener al menos " + LARGO_MINIMO_PASSWORD + " caracteres");
         }
 
         Usuario usuario = new Usuario();
@@ -115,7 +115,7 @@ public class CrearUsuarioRunner implements ApplicationRunner {
         try {
             return RolUsuario.valueOf(valor.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Rol invalido: '" + valor + "'. Use OPERADOR o CONSULTOR");
+            throw new IllegalArgumentException("Rol inválido: '" + valor + "'. Use OPERADOR o CONSULTOR");
         }
     }
 

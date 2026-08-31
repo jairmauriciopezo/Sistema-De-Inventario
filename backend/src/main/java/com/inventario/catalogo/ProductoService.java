@@ -113,7 +113,7 @@ public class ProductoService {
         List<UUID> skuIds = producto.getSkus().stream().map(Sku::getId).toList();
         if (!skuIds.isEmpty() && movimientoRepository.existsBySkuIdIn(skuIds)) {
             throw new ConflictoDeCatalogo(
-                    "Este producto ya tiene movimientos registrados. Desactivalo en lugar de eliminarlo.");
+                    "Este producto ya tiene movimientos registrados. Desactívalo en lugar de eliminarlo.");
         }
 
         productoRepository.delete(producto);
@@ -151,12 +151,12 @@ public class ProductoService {
             for (int j = i + 1; j < skus.size(); j++) {
                 if (igualSinCaso(skus.get(i).sku(), skus.get(j).sku())) {
                     throw new ConflictoDeCatalogo("El SKU '" + skus.get(i).sku().trim()
-                            + "' esta repetido dentro del mismo producto.");
+                            + "' está repetido dentro del mismo producto.");
                 }
                 if (skus.get(i).esVariante()
                         && igualSinCaso(skus.get(i).varianteValor(), skus.get(j).varianteValor())) {
                     throw new ConflictoDeCatalogo("La variante '" + skus.get(i).varianteValor().trim()
-                            + "' esta repetida dentro del mismo producto.");
+                            + "' está repetida dentro del mismo producto.");
                 }
             }
         }

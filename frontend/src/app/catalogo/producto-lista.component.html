@@ -5,7 +5,10 @@
       <h2>Productos</h2>
     </div>
     @if (esOperador()) {
-      <a class="boton" routerLink="/catalogo/nuevo">Crear producto</a>
+      <div class="catalogo__acciones">
+        <a class="boton boton--sutil" routerLink="/catalogo/cargar">Cargar desde Excel</a>
+        <a class="boton" routerLink="/catalogo/nuevo">Crear producto</a>
+      </div>
     }
   </header>
 
@@ -36,7 +39,10 @@
     <div class="vacio">
       <p>Todavía no hay productos.</p>
       @if (esOperador()) {
-        <a class="boton" routerLink="/catalogo/nuevo">Crear el primero</a>
+        <div class="catalogo__acciones">
+          <a class="boton" routerLink="/catalogo/cargar">Cargar desde Excel</a>
+          <a class="boton boton--sutil" routerLink="/catalogo/nuevo">Crear uno a mano</a>
+        </div>
       } @else {
         <p class="catalogo__estado">Un operador tiene que darlos de alta.</p>
       }

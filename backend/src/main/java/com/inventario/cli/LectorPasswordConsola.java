@@ -20,9 +20,9 @@ public class LectorPasswordConsola implements LectorPassword {
     public String leer() throws IOException {
         Console consola = System.console();
         if (consola != null) {
-            char[] leida = consola.readPassword("Contrasena: ");
+            char[] leida = consola.readPassword("Contraseña: ");
             if (leida == null || leida.length == 0) {
-                throw new IllegalArgumentException("Contrasena vacia");
+                throw new IllegalArgumentException("Contraseña vacía");
             }
             return new String(leida);
         }
@@ -37,7 +37,7 @@ public class LectorPasswordConsola implements LectorPassword {
             String linea = lector.readLine();
             if (linea == null || linea.isBlank()) {
                 throw new IllegalArgumentException(
-                        "No se pudo leer la contrasena. Defina USUARIO_PASSWORD o use una terminal");
+                        "No se pudo leer la contraseña. Defina USUARIO_PASSWORD o use una terminal");
             }
             return linea.trim();
         }

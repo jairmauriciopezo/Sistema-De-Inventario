@@ -312,7 +312,7 @@ class ProductoApiTest {
 
         mockMvc.perform(delete("/api/productos/" + id).with(csrf()).session(sesion))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString("Desactivalo")));
+                .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString("Desactívalo")));
 
         assertThat(productoRepository.count()).isEqualTo(1);
         assertThat(movimientoRepository.count()).isEqualTo(1);
