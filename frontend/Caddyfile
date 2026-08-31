@@ -1,0 +1,22 @@
+# SITE_ADDRESS is :80 for local work and the real hostname in production, where
+# Caddy then provisions TLS on its own.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	# API goes to Spring Boot.
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Everything else is the Angular SPA; unknown paths fall back to index.html
+	# so client-side routing works on a hard refresh.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+	}
+}
