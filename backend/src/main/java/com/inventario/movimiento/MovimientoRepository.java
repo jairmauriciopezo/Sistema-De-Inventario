@@ -56,4 +56,28 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, UUID> {
             WHERE m.movimientoAnulado.id IS NOT NULL AND m.sku.id = :skuId
             """)
     List<UUID> idsAnuladosDe(UUID skuId);
+
+    /** True once some row points at this one as annulled (US-07). */
+    boolean existsByMovimientoAnuladoId(UUID movimientoId);
+
+    /**
+     * US-09: the live initial inventory of a SKU -- the one no reversal points
+     * at. Annulling it is what lets the shelf be counted again.
+     */
+    @Query("""
+            SELECT m FROM Movimiento m
+            WHERE m.sku.id = :skuId AND m.tipo = com.inventario.movimiento.TipoMovimiento.INVENTARIO_INICIAL
+              AND m.movimientoAnulado IS NULL
+              AND NOT EXISTS (SELECT 1 FROM Movimiento a WHERE a.movimientoAnulado = m)
+            """)
+    List<Movimiento> inventarioInicialVivoDe(UUID skuId);
+
+    /** US-09: how many SKUs already carry a live initial inventory. */
+    @Query("""
+            SELECT COUNT(DISTINCT m.sku.id) FROM Movimiento m
+            WHERE m.tipo = com.inventario.movimiento.TipoMovimiento.INVENTARIO_INICIAL
+              AND m.movimientoAnulado IS NULL
+              AND NOT EXISTS (SELECT 1 FROM Movimiento a WHERE a.movimientoAnulado = m)
+            """)
+    long contarSkusConInventarioInicial();
 }

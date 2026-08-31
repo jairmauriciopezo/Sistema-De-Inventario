@@ -24,4 +24,24 @@ public record MovimientoResponse(
         String usuario,
         boolean anulado,
         UUID anulaA) {
+
+    /**
+     * For a movement just written. It cannot be annulled yet -- nothing points
+     * at it -- so the derived flag is false by construction.
+     */
+    public static MovimientoResponse recienCreado(com.inventario.movimiento.Movimiento movimiento) {
+        return new MovimientoResponse(
+                movimiento.getId(),
+                movimiento.getTipo().name(),
+                movimiento.getCantidad(),
+                movimiento.getOcurridoEn(),
+                movimiento.getCanalOrigen().name(),
+                movimiento.getMotivo(),
+                movimiento.getReferencia(),
+                movimiento.getCostoUnitario(),
+                movimiento.getCostoPromedioResultante(),
+                movimiento.getUsuario().getNombre(),
+                false,
+                movimiento.getMovimientoAnulado() == null ? null : movimiento.getMovimientoAnulado().getId());
+    }
 }
