@@ -1,0 +1,18 @@
+<header class="barra">
+  <div class="barra__marca">
+    <p class="eyebrow">Control multicanal</p>
+    <h1>Inventario</h1>
+  </div>
+
+  @if (usuario(); as actual) {
+    <div class="barra__sesion">
+      <p class="sesion__nombre">{{ actual.nombre }}</p>
+      <p class="sesion__rol">{{ actual.rol === 'OPERADOR' ? 'Operador' : 'Consultor' }}</p>
+    </div>
+    <button type="button" class="salir" (click)="salir()">Salir</button>
+  }
+</header>
+
+<main class="cuerpo">
+  <p>Todavía no hay pantallas. Se agregan historia por historia.</p>
+</main>

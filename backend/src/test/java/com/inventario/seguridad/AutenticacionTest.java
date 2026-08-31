@@ -60,14 +60,39 @@ class AutenticacionTest {
     }
 
     @Test
-    @DisplayName("un POST sin token CSRF se rechaza")
-    void postSinCsrfSeRechaza() throws Exception {
+    @DisplayName("un POST anonimo sin token CSRF no entra")
+    void postAnonimoSinCsrfSeRechaza() throws Exception {
         // Sin este caso, el .with(csrf()) del resto de los tests estaria
         // tapando la proteccion en lugar de ejercitarla.
-        mockMvc.perform(post("/api/auth/login")
+        // El codigo concreto depende de si hay sesion: anonimo cae en el
+        // entry point y sale 401; autenticado sale 403 (ver el caso de abajo).
+        // Lo que importa es que no sea 2xx y que no abra sesion.
+        MvcResult resultado = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo("operador", SoporteSeguridadTest.PASSWORD)))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
+
+        assertThat(resultado.getResponse().getContentAsString()).doesNotContain("OPERADOR");
+    }
+
+    @Test
+    @DisplayName("con sesion abierta, un POST sin token CSRF da 403 y no cierra la sesion")
+    void postAutenticadoSinCsrfSeRechaza() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo("operador", SoporteSeguridadTest.PASSWORD)))
+                .andReturn();
+
+        MockHttpSession sesion = (MockHttpSession) login.getRequest().getSession(false);
+
+        // Un logout forzado desde otro sitio no debe poder cerrar la sesion.
+        mockMvc.perform(post("/api/auth/logout").session(sesion))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/auth/me").session(sesion))
+                .andExpect(status().isOk());
     }
 
     @Test

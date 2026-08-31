@@ -1,0 +1,64 @@
+.barra {
+  align-items: center;
+  background: var(--papel);
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  gap: 1.5rem;
+  padding: 1rem 1.5rem;
+}
+
+.barra__marca {
+  margin-right: auto;
+}
+
+.barra__marca h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0.125rem 0 0;
+}
+
+.eyebrow {
+  color: var(--tinta-suave);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.barra__sesion {
+  text-align: right;
+}
+
+.sesion__nombre {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sesion__rol {
+  color: var(--tinta-suave);
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+.salir {
+  background: transparent;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.4375rem 0.875rem;
+}
+
+.salir:hover {
+  border-color: var(--tinta);
+}
+
+.cuerpo {
+  color: var(--tinta-suave);
+  padding: 2.5rem 1.5rem;
+}

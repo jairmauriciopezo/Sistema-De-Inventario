@@ -10,13 +10,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.io.BufferedReader;
-import java.io.Console;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,18 +40,24 @@ public class CrearUsuarioRunner implements ApplicationRunner {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConfigurableApplicationContext contexto;
+    private final LectorPassword lectorPassword;
 
     public CrearUsuarioRunner(UsuarioRepository usuarioRepository,
                               PasswordEncoder passwordEncoder,
-                              ConfigurableApplicationContext contexto) {
+                              ConfigurableApplicationContext contexto,
+                              LectorPassword lectorPassword) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.contexto = contexto;
+        this.lectorPassword = lectorPassword;
     }
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) throws IOException {
+        // Deliberately NOT @Transactional: this method ends in System.exit, and
+        // a transaction opened here would be killed before committing --  the
+        // command would report success and save nothing. The write commits on
+        // its own inside the repository's save().
         if (!args.containsOption(OPCION)) {
             return;
         }
@@ -76,7 +77,9 @@ public class CrearUsuarioRunner implements ApplicationRunner {
         System.exit(SpringApplication.exit(contexto, (ExitCodeGenerator) () -> codigo));
     }
 
-    private void crear(ApplicationArguments args) throws IOException {
+    // Package-private so the tests can exercise the real creation path without
+    // going through run(), which ends the JVM.
+    void crear(ApplicationArguments args) throws IOException {
         String username = requerido(args, "username");
         String nombre = requerido(args, "nombre");
         RolUsuario rol = leerRol(requerido(args, "rol"));
@@ -85,7 +88,7 @@ public class CrearUsuarioRunner implements ApplicationRunner {
             throw new IllegalArgumentException("Ya existe un usuario con username '" + username + "'");
         }
 
-        String password = leerPassword();
+        String password = lectorPassword.leer();
         if (password.length() < LARGO_MINIMO_PASSWORD) {
             throw new IllegalArgumentException(
                     "La contrasena debe tener al menos " + LARGO_MINIMO_PASSWORD + " caracteres");
@@ -116,31 +119,4 @@ public class CrearUsuarioRunner implements ApplicationRunner {
         }
     }
 
-    private String leerPassword() throws IOException {
-        Console consola = System.console();
-        if (consola != null) {
-            char[] leida = consola.readPassword("Contrasena: ");
-            if (leida == null || leida.length == 0) {
-                throw new IllegalArgumentException("Contrasena vacia");
-            }
-            return new String(leida);
-        }
-
-        String desdeEntorno = System.getenv("USUARIO_PASSWORD");
-        if (desdeEntorno != null && !desdeEntorno.isBlank()) {
-            return desdeEntorno;
-        }
-
-        // No terminal and no environment variable: fall back to stdin so the
-        // command still works when piped.
-        try (BufferedReader lector = new BufferedReader(
-                new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-            String linea = lector.readLine();
-            if (linea == null || linea.isBlank()) {
-                throw new IllegalArgumentException(
-                        "No se pudo leer la contrasena. Defina USUARIO_PASSWORD o use una terminal");
-            }
-            return linea.trim();
-        }
-    }
 }
