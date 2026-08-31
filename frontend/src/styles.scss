@@ -1,1 +1,50 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Design language: "libro mayor".
+ *
+ * The system's whole promise is that its number is the only valid one, and
+ * rule 1 says stock IS the sum of its movements. That is a ledger, not a
+ * dashboard, so the palette comes from greenbar accounting paper: alternating
+ * pale green rows, red ink for what leaves, and a double rule under a total --
+ * the accounting convention for "this figure is final".
+ */
+:root {
+  --papel: #edf1ea;
+  --papel-alto: #f7f9f5;
+  --barra: #dce6d6;
+  --tinta: #1b2420;
+  --tinta-suave: #5a6b60;
+  --linea: #b9c6b4;
+  --abono: #1f6f4a;
+  --cargo: #a33427;
+  --foco: #1f6f4a;
+
+  --radio: 3px;
+  --paso: 0.5rem;
+
+  --fuente-texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Tabular figures: in a ledger the digits have to line up in a column. */
+  --fuente-cifra: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}

@@ -1,0 +1,69 @@
+<div class="entrada">
+  <!-- Greenbar panel: the ledger the whole system is built on. Decorative for
+       someone logging in, so it is hidden from assistive tech. -->
+  <aside class="libro" aria-hidden="true">
+    <header class="libro__titulo">
+      <p class="eyebrow">Control multicanal</p>
+      <h1>Inventario</h1>
+    </header>
+
+    <div class="libro__cuerpo">
+      <table class="mayor">
+        <caption class="mayor__sku">ARM-AVI-NEG</caption>
+        <tbody>
+          @for (asiento of asientos; track asiento.concepto; let i = $index) {
+            <tr class="mayor__fila" [style.--retraso]="i * 70 + 'ms'">
+              <th scope="row">{{ asiento.concepto }}</th>
+              <td class="cifra" [class.cifra--cargo]="asiento.cantidad < 0">
+                {{ signo(asiento.cantidad) }}
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="mayor__saldo">
+            <th scope="row">Stock</th>
+            <td class="cifra">{{ saldo }}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <p class="libro__nota">El stock es la suma de sus movimientos.</p>
+    </div>
+  </aside>
+
+  <main class="acceso">
+    <form class="acceso__forma" [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
+      <h2>Entrar al sistema</h2>
+
+      @if (expirada()) {
+        <p class="aviso" role="status">Tu sesión expiró por inactividad. Entra de nuevo.</p>
+      }
+
+      @if (error(); as mensaje) {
+        <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+      }
+
+      <label class="campo">
+        <span class="campo__etiqueta">Usuario</span>
+        <input
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        />
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Contraseña</span>
+        <input type="password" formControlName="password" autocomplete="current-password" required />
+      </label>
+
+      <button type="submit" class="boton" [disabled]="enviando()">
+        {{ enviando() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </main>
+</div>
