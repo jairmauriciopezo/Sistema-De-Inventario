@@ -26,6 +26,13 @@ spring:
   jackson:
     time-zone: America/Lima
 
+  servlet:
+    multipart:
+      # US-01 is ~200 rows and US-03 a ZIP of catalogue photos; the default 1MB
+      # would reject both.
+      max-file-size: 50MB
+      max-request-size: 60MB
+
 server:
   port: ${SERVER_PORT:8080}
   servlet:
