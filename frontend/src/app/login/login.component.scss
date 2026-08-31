@@ -62,11 +62,6 @@
   white-space: nowrap;
 }
 
-/* Red ink for what leaves, as in a hand-kept ledger. */
-.cifra--cargo {
-  color: var(--cargo);
-}
-
 /* Double rule under a total: the accounting convention for a final figure. */
 .mayor__saldo th,
 .mayor__saldo td {

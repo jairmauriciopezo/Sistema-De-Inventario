@@ -22,7 +22,14 @@ export const routes: Routes = [
           import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
       },
       {
+        // US-04: la ficha es lo que se ve al abrir un producto; editarlo es un
+        // paso aparte, como separan las historias.
         path: 'catalogo/:id',
+        loadComponent: () =>
+          import('./catalogo/producto-ficha.component').then((m) => m.ProductoFichaComponent),
+      },
+      {
+        path: 'catalogo/:id/editar',
         loadComponent: () =>
           import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
       },

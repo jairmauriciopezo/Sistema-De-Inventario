@@ -1,0 +1,179 @@
+<section class="ficha">
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="ficha__estado">Cargando…</p>
+  }
+
+  @if (producto(); as p) {
+    <header class="ficha__cabecera">
+      <div>
+        <p class="eyebrow">Producto <span class="cifra">{{ p.codigo }}</span></p>
+        <h2>{{ p.nombre }}</h2>
+        <p class="ficha__marca">
+          {{ p.marca ?? 'Sin marca' }}
+          @if (!p.activo) {
+            <span class="estado estado--inactivo">· Desactivado</span>
+          }
+        </p>
+      </div>
+
+      <div class="ficha__acciones">
+        <a class="boton boton--sutil" routerLink="/catalogo">Volver</a>
+        @if (esOperador()) {
+          <a class="boton" [routerLink]="['/catalogo', p.id, 'editar']">Editar</a>
+        }
+      </div>
+    </header>
+
+    <!-- La foto llega con US-03; hasta entonces el hueco se nombra en vez de
+         dejar un cuadro roto. -->
+    <div class="resumen">
+      <div class="resumen__foto">
+        @if (p.fotoUrl) {
+          <img [src]="p.fotoUrl" [alt]="p.nombre" />
+        } @else {
+          <span>Sin foto</span>
+        }
+      </div>
+
+      <dl class="resumen__cifras">
+        <div>
+          <dt>Stock real</dt>
+          <dd class="cifra resumen__total">{{ p.stockTotal }}</dd>
+        </div>
+        <div>
+          <dt>Variantes</dt>
+          <dd class="cifra">{{ p.skus.length }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="skus">
+      @for (sku of p.skus; track sku.id) {
+        <article class="sku" [class.sku--inactivo]="!sku.activo">
+          <header class="sku__cabecera">
+            <div>
+              <p class="sku__codigo cifra">{{ sku.sku }}</p>
+              <p class="sku__variante">{{ etiqueta(sku) }}</p>
+            </div>
+
+            <dl class="sku__cifras">
+              <div>
+                <dt>Stock</dt>
+                <dd class="cifra">{{ sku.stock }}</dd>
+              </div>
+              <div>
+                <dt>UPC</dt>
+                <dd class="cifra">{{ sku.upc ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Costo promedio</dt>
+                <dd class="cifra">
+                  @if (sku.costoPromedio !== null) {
+                    {{ sku.costoPromedio | number: '1.2-2' }}
+                  } @else {
+                    —
+                  }
+                </dd>
+              </div>
+            </dl>
+          </header>
+
+          <div class="tabla-scroll">
+            <table class="libro-tabla canales">
+            <thead>
+              <tr>
+                <th scope="col">Canal</th>
+                <th scope="col">Precio</th>
+                <th scope="col">Código externo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (canal of sku.canales; track canal.canal) {
+                <tr>
+                  <td>{{ canal.nombre }}</td>
+                  <td class="cifra">
+                    @if (canal.precio !== null) {
+                      {{ canal.precio | number: '1.2-2' }}
+                    } @else {
+                      <span class="pendiente">Sin precio</span>
+                    }
+                  </td>
+                  <td class="cifra">
+                    @if (canal.skuExterno) {
+                      {{ canal.skuExterno }}
+                    } @else {
+                      <span class="pendiente">Sin asignar</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+            </table>
+          </div>
+
+          <button type="button" class="boton boton--sutil" (click)="alternarHistorial(sku)">
+            {{ skuAbierto() === sku.id ? 'Ocultar historial' : 'Ver historial' }}
+          </button>
+
+          @if (skuAbierto() === sku.id) {
+            @if (cargandoHistorial()) {
+              <p class="ficha__estado">Cargando historial…</p>
+            } @else if (historial().length === 0) {
+              <p class="ficha__estado">
+                Este SKU todavía no tiene movimientos, por eso su stock es cero.
+              </p>
+            } @else {
+              <div class="tabla-scroll">
+                <table class="libro-tabla historial">
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Origen</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col" class="derecha">Cantidad</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (movimiento of historial(); track movimiento.id) {
+                    <tr [class.anulado]="movimiento.anulado">
+                      <td class="cifra">{{ movimiento.ocurridoEn | date: 'dd/MM/yyyy' }}</td>
+                      <td>
+                        {{ nombreDeTipo(movimiento.tipo) }}
+                        @if (movimiento.anulaA) {
+                          <span class="marca">anulación</span>
+                        }
+                        @if (movimiento.anulado) {
+                          <span class="marca">anulado</span>
+                        }
+                        @if (movimiento.motivo) {
+                          <span class="sku__variante">{{ movimiento.motivo }}</span>
+                        }
+                      </td>
+                      <td>{{ movimiento.canalOrigen }}</td>
+                      <td>{{ movimiento.usuario }}</td>
+                      <td class="cifra derecha" [class.cifra--cargo]="movimiento.cantidad < 0">
+                        {{ signo(movimiento.cantidad) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr class="saldo">
+                    <th scope="row" colspan="4">Stock</th>
+                    <td class="cifra derecha">{{ sku.stock }}</td>
+                  </tr>
+                </tfoot>
+                </table>
+              </div>
+            }
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

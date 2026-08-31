@@ -1,0 +1,167 @@
+package com.inventario.catalogo;
+
+import com.inventario.catalogo.dto.CanalPrecioResponse;
+import com.inventario.catalogo.dto.MovimientoResponse;
+import com.inventario.catalogo.dto.ProductoDetalleResponse;
+import com.inventario.catalogo.dto.SkuDetalleResponse;
+import com.inventario.common.NoEncontrado;
+import com.inventario.movimiento.Movimiento;
+import com.inventario.movimiento.MovimientoRepository;
+import com.inventario.publicacion.Canal;
+import com.inventario.publicacion.CanalRepository;
+import com.inventario.publicacion.Publicacion;
+import com.inventario.publicacion.PublicacionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** US-04: reading the catalogue. Nothing here writes. */
+@Service
+public class ConsultaService {
+
+    private final ProductoRepository productoRepository;
+    private final SkuRepository skuRepository;
+    private final MovimientoRepository movimientoRepository;
+    private final PublicacionRepository publicacionRepository;
+    private final CanalRepository canalRepository;
+
+    public ConsultaService(ProductoRepository productoRepository,
+                           SkuRepository skuRepository,
+                           MovimientoRepository movimientoRepository,
+                           PublicacionRepository publicacionRepository,
+                           CanalRepository canalRepository) {
+        this.productoRepository = productoRepository;
+        this.skuRepository = skuRepository;
+        this.movimientoRepository = movimientoRepository;
+        this.publicacionRepository = publicacionRepository;
+        this.canalRepository = canalRepository;
+    }
+
+    /** US-04: search by nombre, SKU and UPC, filtering as the user types. */
+    @Transactional(readOnly = true)
+    public List<Producto> buscar(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return productoRepository.findAllByOrderByNombreAsc();
+        }
+
+        List<UUID> ids = productoRepository.buscarIds(texto.trim());
+        return ids.isEmpty() ? List.of() : productoRepository.findByIdInOrderByNombreAsc(ids);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductoDetalleResponse detalle(UUID productoId) {
+        Producto producto = productoRepository.findWithSkusById(productoId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese producto."));
+
+        List<Sku> skus = producto.getSkus().stream()
+                .sorted(Comparator.comparing(s -> s.getVarianteValor() == null ? "" : s.getVarianteValor()))
+                .toList();
+        List<UUID> skuIds = skus.stream().map(Sku::getId).toList();
+
+        Map<UUID, Long> stock = stockPorSku(skuIds);
+        Map<UUID, BigDecimal> costos = costoPromedioPorSku(skuIds);
+        Map<UUID, List<Publicacion>> publicaciones = publicacionesPorSku(skuIds);
+        List<Canal> canales = canalRepository.findAllByOrderByNombreAsc();
+
+        List<SkuDetalleResponse> detalle = skus.stream()
+                .map(sku -> new SkuDetalleResponse(
+                        sku.getId(), sku.getSku(), sku.getUpc(),
+                        sku.getVarianteNombre(), sku.getVarianteValor(), sku.isActivo(),
+                        stock.getOrDefault(sku.getId(), 0L),
+                        costos.get(sku.getId()),
+                        canalesDe(canales, publicaciones.getOrDefault(sku.getId(), List.of()))))
+                .toList();
+
+        long total = detalle.stream().mapToLong(SkuDetalleResponse::stock).sum();
+
+        return new ProductoDetalleResponse(
+                producto.getId(), producto.getCodigo(), producto.getNombre(), producto.getMarca(),
+                producto.isActivo(), producto.getFoto400Url(), total, detalle);
+    }
+
+    /** US-04: the complete movement history of one SKU. */
+    @Transactional(readOnly = true)
+    public List<MovimientoResponse> historial(UUID skuId) {
+        Sku sku = skuRepository.findById(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+
+        Set<UUID> anulados = new HashSet<>(movimientoRepository.idsAnuladosDe(sku.getId()));
+
+        return movimientoRepository.historialDe(sku.getId()).stream()
+                .map(m -> new MovimientoResponse(
+                        m.getId(),
+                        m.getTipo().name(),
+                        m.getCantidad(),
+                        m.getOcurridoEn(),
+                        m.getCanalOrigen().name(),
+                        m.getMotivo(),
+                        m.getReferencia(),
+                        m.getCostoUnitario(),
+                        m.getCostoPromedioResultante(),
+                        m.getUsuario().getNombre(),
+                        anulados.contains(m.getId()),
+                        m.getMovimientoAnulado() == null ? null : m.getMovimientoAnulado().getId()))
+                .toList();
+    }
+
+    /** Rule 1: stock is the sum of the movements, computed here and stored nowhere. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> stockPorSku(List<UUID> skuIds) {
+        if (skuIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Long> porSku = new HashMap<>();
+        for (Object[] fila : movimientoRepository.sumarCantidadPorSku(skuIds)) {
+            porSku.put((UUID) fila[0], ((Number) fila[1]).longValue());
+        }
+        return porSku;
+    }
+
+    private Map<UUID, BigDecimal> costoPromedioPorSku(List<UUID> skuIds) {
+        if (skuIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, BigDecimal> porSku = new HashMap<>();
+        for (Object[] fila : movimientoRepository.costoPromedioActualPorSku(skuIds)) {
+            porSku.put((UUID) fila[0], (BigDecimal) fila[1]);
+        }
+        return porSku;
+    }
+
+    private Map<UUID, List<Publicacion>> publicacionesPorSku(List<UUID> skuIds) {
+        if (skuIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<Publicacion>> porSku = new HashMap<>();
+        for (Publicacion publicacion : publicacionRepository.deLosSkus(skuIds)) {
+            porSku.computeIfAbsent(publicacion.getSku().getId(), k -> new java.util.ArrayList<>())
+                    .add(publicacion);
+        }
+        return porSku;
+    }
+
+    /**
+     * Every configured channel appears, with a null price when this SKU has no
+     * publicacion there yet. Dropping the channel would hide exactly the gap
+     * US-23 wants reported.
+     */
+    private List<CanalPrecioResponse> canalesDe(List<Canal> canales, List<Publicacion> publicaciones) {
+        return canales.stream()
+                .map(canal -> publicaciones.stream()
+                        .filter(p -> p.getCanal().getId().equals(canal.getId()))
+                        .findFirst()
+                        .map(p -> new CanalPrecioResponse(canal.getCodigo(), canal.getNombre(),
+                                p.getPrecio(), p.getSkuExterno(), canal.isActivo()))
+                        .orElseGet(() -> new CanalPrecioResponse(canal.getCodigo(), canal.getNombre(),
+                                null, null, canal.isActivo())))
+                .toList();
+    }
+}

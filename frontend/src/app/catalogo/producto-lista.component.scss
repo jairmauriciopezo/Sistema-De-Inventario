@@ -23,6 +23,28 @@
   text-decoration: none;
 }
 
+.buscador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 1.25rem;
+  max-width: 28rem;
+}
+
+.buscador input {
+  background: var(--papel-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  color: inherit;
+  font: inherit;
+  padding: 0.625rem 0.75rem;
+  width: 100%;
+}
+
+.buscador input:focus-visible {
+  border-color: var(--foco);
+}
+
 .catalogo__estado {
   color: var(--tinta-suave);
 }
@@ -60,6 +82,9 @@
 .fila__variantes {
   color: var(--tinta-suave);
   font-size: 0.875rem;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .estado {
@@ -76,11 +101,3 @@
   color: var(--cargo);
 }
 
-@media (max-width: 48rem) {
-  .libro-tabla th:nth-child(3),
-  .libro-tabla td:nth-child(3),
-  .libro-tabla th:nth-child(5),
-  .libro-tabla td:nth-child(5) {
-    display: none;
-  }
-}
