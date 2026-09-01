@@ -1,0 +1,73 @@
+<section class="documentos">
+  <header class="documentos__cabecera">
+    <div>
+      <p class="eyebrow">Ingreso de mercadería</p>
+      <h2>Documentos</h2>
+    </div>
+    @if (esOperador()) {
+      <a class="boton" routerLink="/compras/documentos/nuevo"
+        >Registrar documento</a
+      >
+    }
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="documentos__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>Todavía no hay documentos de ingreso.</p>
+      @if (esOperador()) {
+        <a class="boton" routerLink="/compras/documentos/nuevo"
+          >Registrar el primero</a
+        >
+      }
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Documento</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (documento of lista(); track documento.id) {
+            <tr
+              class="fila"
+              tabindex="0"
+              (click)="router.navigate(['/compras/documentos', documento.id])"
+              (keydown.enter)="
+                router.navigate(['/compras/documentos', documento.id])
+              "
+            >
+              <td class="cifra">{{ documento.fechaEmision }}</td>
+              <td>
+                {{ nombreDeTipo(documento.tipoDocumento) }}&ngsp;<span
+                  class="cifra"
+                  >{{ documento.numero }}</span
+                >
+              </td>
+              <td>
+                <span
+                  class="estado estado--{{ documento.estado.toLowerCase() }}"
+                >
+                  {{ nombreDeEstado(documento.estado) }}
+                </span>
+              </td>
+              <td>{{ documento.proveedor }}</td>
+              <td class="cifra">{{ documento.total | number: "1.2-2" }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

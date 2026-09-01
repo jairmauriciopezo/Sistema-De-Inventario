@@ -52,6 +52,17 @@ body {
    Defined once here because the catalogue and the login screen use the same
    ones; a second copy is how two screens start drifting apart. */
 
+/* Plain links were rendering in the browser's default blue, the one colour
+   nothing else on these screens uses. Buttons dressed as links (.boton) set
+   their own colour and win on specificity. */
+a {
+  color: var(--abono);
+}
+
+a:hover {
+  color: var(--tinta);
+}
+
 .eyebrow {
   color: var(--tinta-suave);
   font-size: 0.6875rem;

@@ -1,0 +1,254 @@
+<section class="documento">
+  <header class="documento__cabecera">
+    <div>
+      <p class="eyebrow">
+        {{
+          editando()
+            ? nombreDeTipo(existente()!.tipoDocumento) +
+              " " +
+              existente()!.numero
+            : "Documento nuevo"
+        }}
+      </p>
+      <h2>
+        {{
+          editando() ? existente()!.proveedor : "Registrar documento de ingreso"
+        }}
+      </h2>
+      @if (editando()) {
+        <p class="documento__estado">
+          <span class="estado estado--{{ existente()!.estado.toLowerCase() }}">
+            {{ nombreDeEstado(existente()!.estado) }}
+          </span>
+          @if (esBorrador()) {
+            · Todavía no afecta el stock.
+          }
+        </p>
+      }
+    </div>
+    <a class="boton boton--sutil" routerLink="/compras/documentos">Volver</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <div class="rejilla">
+      <label class="campo campo--ancho">
+        <span class="campo__etiqueta">Proveedor</span>
+        <select formControlName="proveedorId">
+          <option value="">Elige un proveedor…</option>
+          @for (proveedor of proveedores(); track proveedor.id) {
+            <option [value]="proveedor.id">{{ proveedor.razonSocial }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Tipo</span>
+        <select formControlName="tipoDocumento">
+          <option value="GUIA">Guía</option>
+          <option value="FACTURA">Factura</option>
+          <option value="BOLETA">Boleta</option>
+        </select>
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Número</span>
+        <input
+          type="text"
+          formControlName="numero"
+          placeholder="G001-00234"
+          spellcheck="false"
+        />
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Fecha de emisión</span>
+        <input type="date" formControlName="fechaEmision" />
+      </label>
+    </div>
+
+    <section class="lineas">
+      <div class="lineas__cabecera">
+        <h3>Detalle</h3>
+        @if (esBorrador() && esOperador()) {
+          <button
+            type="button"
+            class="boton boton--sutil"
+            (click)="agregarLinea()"
+          >
+            Agregar línea
+          </button>
+        }
+      </div>
+
+      @for (linea of lineas.controls; track $index) {
+        <div class="linea" [formGroup]="linea">
+          <div class="linea__sku">
+            <span class="campo__etiqueta">SKU</span>
+            @if (linea.getRawValue().skuId) {
+              <p class="linea__elegido">
+                <span class="cifra">{{ linea.getRawValue().sku }}</span>
+                <span class="linea__producto">{{
+                  linea.getRawValue().producto
+                }}</span>
+              </p>
+              @if (esBorrador() && esOperador()) {
+                <button
+                  type="button"
+                  class="enlace-sutil"
+                  (click)="quitarSku($index)"
+                >
+                  Cambiar
+                </button>
+              }
+            } @else {
+              <p class="linea__pendiente">Sin asignar</p>
+              @if (esBorrador() && esOperador()) {
+                <button
+                  type="button"
+                  class="enlace-sutil"
+                  (click)="abrirBuscador($index)"
+                >
+                  {{ buscandoEn() === $index ? "Cerrar" : "Buscar SKU" }}
+                </button>
+              }
+            }
+          </div>
+
+          <label class="campo">
+            <span class="campo__etiqueta">Cantidad</span>
+            <input type="number" formControlName="cantidad" min="1" step="1" />
+          </label>
+
+          <label class="campo">
+            <span class="campo__etiqueta">Costo unitario</span>
+            <input
+              type="number"
+              formControlName="costoUnitario"
+              min="0"
+              step="0.01"
+            />
+          </label>
+
+          <p class="linea__subtotal">
+            <span class="campo__etiqueta">Subtotal</span>
+            <span class="cifra">{{ subtotal($index) | number: "1.2-2" }}</span>
+          </p>
+
+          @if (esBorrador() && esOperador()) {
+            <button type="button" class="enlace" (click)="quitarLinea($index)">
+              Quitar
+            </button>
+          }
+
+          @if (buscandoEn() === $index) {
+            <div class="buscador-sku">
+              <label class="campo">
+                <span class="campo__etiqueta"
+                  >Buscar por nombre, SKU o código de barras</span
+                >
+                <input
+                  type="search"
+                  [formControl]="busqueda"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </label>
+
+              @if (resultados().length === 0) {
+                <p class="campo__ayuda">Ningún SKU coincide.</p>
+              } @else {
+                <ul class="resultados">
+                  @for (sku of resultados(); track sku.id) {
+                    <li>
+                      <button type="button" (click)="elegirSku($index, sku)">
+                        <span class="cifra">{{ sku.sku }}</span>
+                        <span class="resultados__producto">
+                          {{ sku.producto }}
+                          @if (sku.variante) {
+                            · {{ sku.variante }}
+                          }
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <p class="lineas__total">
+        <span class="campo__etiqueta">Total</span>
+        <span class="cifra">{{ totalDelDocumento() | number: "1.2-2" }}</span>
+      </p>
+
+      @if (lineasSinSku() > 0) {
+        <!-- No bloquea guardar el borrador: US-12 es la que se negará a confirmar. -->
+        <p class="aviso">
+          {{ lineasSinSku() }}
+          {{ lineasSinSku() === 1 ? "línea" : "líneas" }} sin SKU. Se puede
+          guardar el borrador, pero no se podrá confirmar hasta asignarlo.
+        </p>
+      }
+    </section>
+
+    @if (esOperador() && esBorrador()) {
+      <div class="acciones">
+        <button type="submit" class="boton" [disabled]="guardando()">
+          {{
+            guardando()
+              ? "Guardando…"
+              : editando()
+                ? "Guardar borrador"
+                : "Crear borrador"
+          }}
+        </button>
+
+        @if (editando()) {
+          <button
+            type="button"
+            class="boton boton--peligro"
+            [disabled]="guardando()"
+            (click)="eliminar()"
+          >
+            Eliminar borrador
+          </button>
+        }
+      </div>
+    }
+  </form>
+
+  @if (editando()) {
+    <section class="adjunto">
+      <h3>Escaneado</h3>
+      @if (existente()!.archivoUrl; as url) {
+        <p>
+          <a [href]="url" target="_blank" rel="noopener"
+            >Ver el archivo adjunto</a
+          >
+        </p>
+      } @else {
+        <p class="campo__ayuda">Todavía no hay ningún archivo adjunto.</p>
+      }
+
+      @if (esOperador() && esBorrador()) {
+        <label class="campo">
+          <span class="campo__etiqueta">Adjuntar PDF, JPG o PNG</span>
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            (change)="adjuntar($event)"
+          />
+        </label>
+      }
+    </section>
+  }
+</section>
