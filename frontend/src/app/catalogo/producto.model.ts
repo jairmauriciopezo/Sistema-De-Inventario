@@ -36,6 +36,15 @@ export interface ActualizarProducto {
   activo: boolean;
 }
 
+export interface ResultadoAjuste {
+  stockAnterior: number;
+  cantidadContada: number;
+  diferencia: number;
+  stockResultante: number;
+  /** Null cuando lo contado coincidía: US-08 no genera movimiento entonces. */
+  movimiento: Movimiento | null;
+}
+
 export interface ProgresoConteo {
   contados: number;
   pendientes: number;

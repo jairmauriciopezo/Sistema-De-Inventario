@@ -135,6 +135,79 @@ describe('ProductoFichaComponent · movimientos', () => {
     expect(componente.error()).toContain('anúlalo');
   });
 
+  // --- US-08 --------------------------------------------------------------
+
+  it('manda lo contado, nunca la diferencia', () => {
+    const conStock = { ...sku, stock: 12 };
+    componente.abrirAjuste(conStock);
+    componente.ajuste.setValue({ cantidadContada: 9, motivo: 'Faltaban tres' });
+    componente.registrarAjuste(conStock);
+
+    const peticion = http.expectOne('/api/skus/s1/ajuste-conteo');
+    // La diferencia la calcula el backend contra el stock del momento.
+    expect(peticion.request.body).toEqual({ cantidadContada: 9, motivo: 'Faltaban tres' });
+    peticion.flush({
+      stockAnterior: 12,
+      cantidadContada: 9,
+      diferencia: -3,
+      stockResultante: 9,
+      movimiento: movimiento({ tipo: 'AJUSTE_CONTEO', cantidad: -3 }),
+    });
+
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+    expect(componente.aviso()).toContain('-3');
+  });
+
+  it('sin diferencia lo dice en vez de fingir que pasó algo', () => {
+    const conStock = { ...sku, stock: 12 };
+    componente.abrirAjuste(conStock);
+    componente.ajuste.setValue({ cantidadContada: 12, motivo: 'Conteo semanal' });
+    componente.registrarAjuste(conStock);
+
+    http.expectOne('/api/skus/s1/ajuste-conteo').flush({
+      stockAnterior: 12,
+      cantidadContada: 12,
+      diferencia: 0,
+      stockResultante: 12,
+      movimiento: null,
+    });
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+
+    expect(componente.aviso()).toContain('No se generó ningún movimiento');
+  });
+
+  it('la vista previa de la diferencia es solo para quien escribe', () => {
+    const conStock = { ...sku, stock: 12 };
+    componente.abrirAjuste(conStock);
+
+    // Al abrirlo se parte del stock actual: la diferencia arranca en cero.
+    expect(componente.diferenciaPrevista(conStock)).toBe(0);
+
+    componente.ajuste.patchValue({ cantidadContada: 9 });
+    expect(componente.diferenciaPrevista(conStock)).toBe(-3);
+
+    componente.ajuste.patchValue({ cantidadContada: 15 });
+    expect(componente.diferenciaPrevista(conStock)).toBe(3);
+  });
+
+  it('sin motivo el ajuste no se envía', () => {
+    componente.abrirAjuste(sku);
+    componente.ajuste.setValue({ cantidadContada: 9, motivo: '' });
+    componente.registrarAjuste(sku);
+
+    http.expectNone('/api/skus/s1/ajuste-conteo');
+  });
+
+  it('abrir el ajuste cierra el conteo inicial', () => {
+    // Dos formularios abiertos sobre el mismo SKU se pisarían.
+    componente.abrirConteo(sku);
+    expect(componente.contando()).toBe('s1');
+
+    componente.abrirAjuste(sku);
+    expect(componente.contando()).toBeNull();
+    expect(componente.ajustando()).toBe('s1');
+  });
+
   // --- US-07 --------------------------------------------------------------
 
   it('solo deja anular lo que no está anulado y no es una anulación', () => {
