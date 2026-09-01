@@ -49,8 +49,11 @@ public record DocumentoResponse(
                 lineas);
     }
 
-    /** For listings, where the lines are not needed. */
-    public static DocumentoResponse resumen(Documento documento) {
+    /**
+     * For listings, where the lines are not needed but the amount is: the total
+     * comes aggregated from the database, since the lines are not loaded.
+     */
+    public static DocumentoResponse resumen(Documento documento, BigDecimal total) {
         return new DocumentoResponse(
                 documento.getId(),
                 documento.getProveedor().getId(),
@@ -61,6 +64,6 @@ public record DocumentoResponse(
                 documento.getEstado().name(),
                 documento.getArchivoUrl(),
                 documento.getConfirmadoEn(),
-                null, 0, List.of());
+                total, 0, List.of());
     }
 }

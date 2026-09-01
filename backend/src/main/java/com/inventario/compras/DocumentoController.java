@@ -1,6 +1,7 @@
 package com.inventario.compras;
 
 import com.inventario.compras.dto.DocumentoResponse;
+import com.inventario.compras.dto.AnularDocumentoRequest;
 import com.inventario.compras.dto.GuardarDocumentoRequest;
 import com.inventario.seguridad.UsuarioAutenticado;
 import com.inventario.usuario.Usuario;
@@ -58,8 +59,28 @@ public class DocumentoController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('OPERADOR')")
     public DocumentoResponse actualizar(@PathVariable UUID id,
-                                        @Valid @RequestBody GuardarDocumentoRequest peticion) {
-        return documentoService.actualizar(id, peticion);
+                                        @Valid @RequestBody GuardarDocumentoRequest peticion,
+                                        @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return documentoService.actualizar(id, peticion, usuario(autenticado));
+    }
+
+    /** US-12: recién aquí la mercadería entra al inventario. */
+    @PostMapping("/{id}/confirmar")
+    @PreAuthorize("hasRole('OPERADOR')")
+    public DocumentoService.ResultadoConfirmacion confirmar(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return documentoService.confirmar(id, usuario(autenticado));
+    }
+
+    /** US-12: anular genera los movimientos inversos de todas las líneas. */
+    @PostMapping("/{id}/anular")
+    @PreAuthorize("hasRole('OPERADOR')")
+    public DocumentoService.ResultadoConfirmacion anular(
+            @PathVariable UUID id,
+            @Valid @RequestBody AnularDocumentoRequest peticion,
+            @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return documentoService.anular(id, peticion.motivo(), usuario(autenticado));
     }
 
     /** US-11: the scanned document. */

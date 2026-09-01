@@ -16,11 +16,14 @@ public class ProveedorService {
 
     private final ProveedorRepository proveedorRepository;
     private final DocumentoRepository documentoRepository;
+    private final DocumentoService documentoService;
 
     public ProveedorService(ProveedorRepository proveedorRepository,
-                            DocumentoRepository documentoRepository) {
+                            DocumentoRepository documentoRepository,
+                            DocumentoService documentoService) {
         this.proveedorRepository = proveedorRepository;
         this.documentoRepository = documentoRepository;
+        this.documentoService = documentoService;
     }
 
     @Transactional(readOnly = true)
@@ -89,7 +92,7 @@ public class ProveedorService {
     @Transactional(readOnly = true)
     public List<DocumentoResponse> documentosDe(UUID proveedorId) {
         buscar(proveedorId);
-        return documentoRepository.findByProveedorIdOrderByFechaEmisionDesc(proveedorId).stream()
-                .map(DocumentoResponse::resumen).toList();
+        return documentoService.conTotales(
+                documentoRepository.findByProveedorIdOrderByFechaEmisionDesc(proveedorId));
     }
 }

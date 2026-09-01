@@ -1,11 +1,17 @@
 package com.inventario.compras;
 
 import com.inventario.compras.dto.DocumentoResponse;
+import com.inventario.compras.dto.GuardarMapeoRequest;
 import com.inventario.compras.dto.GuardarProveedorRequest;
+import com.inventario.compras.dto.MapeoResponse;
+import com.inventario.seguridad.UsuarioAutenticado;
+import com.inventario.usuario.Usuario;
+import com.inventario.usuario.UsuarioRepository;
 import com.inventario.compras.dto.ProveedorResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,9 +31,43 @@ import java.util.UUID;
 public class ProveedorController {
 
     private final ProveedorService proveedorService;
+    private final MapeoCodigoProveedorService mapeoService;
+    private final UsuarioRepository usuarioRepository;
 
-    public ProveedorController(ProveedorService proveedorService) {
+    public ProveedorController(ProveedorService proveedorService,
+                               MapeoCodigoProveedorService mapeoService,
+                               UsuarioRepository usuarioRepository) {
         this.proveedorService = proveedorService;
+        this.mapeoService = mapeoService;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    // --- US-13: las equivalencias de códigos de este proveedor ---
+
+    @GetMapping("/{id}/codigos")
+    public List<MapeoResponse> codigos(@PathVariable UUID id) {
+        return mapeoService.listar(id);
+    }
+
+    /** US-13: la corrección reemplaza la relación anterior, nunca agrega otra. */
+    @PutMapping("/{id}/codigos")
+    @PreAuthorize("hasRole('OPERADOR')")
+    public MapeoResponse guardarCodigo(@PathVariable UUID id,
+                                       @Valid @RequestBody GuardarMapeoRequest peticion,
+                                       @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return mapeoService.guardar(id, peticion, usuario(autenticado));
+    }
+
+    @DeleteMapping("/{id}/codigos/{mapeoId}")
+    @PreAuthorize("hasRole('OPERADOR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarCodigo(@PathVariable UUID id, @PathVariable UUID mapeoId) {
+        mapeoService.eliminar(id, mapeoId);
+    }
+
+    private Usuario usuario(UsuarioAutenticado autenticado) {
+        return usuarioRepository.findById(autenticado.getId())
+                .orElseThrow(() -> new com.inventario.common.NoEncontrado("La sesión ya no es válida."));
     }
 
     @GetMapping

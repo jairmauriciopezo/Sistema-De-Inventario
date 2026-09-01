@@ -57,6 +57,20 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, UUID> {
             """)
     List<UUID> idsAnuladosDe(UUID skuId);
 
+    /**
+     * US-12: the entries a confirmed documento produced that no reversal points
+     * at yet. Voiding the document inverts these and only these, so voiding
+     * twice cannot double-count.
+     */
+    @Query("""
+            SELECT m FROM Movimiento m
+            JOIN FETCH m.sku
+            WHERE m.lineaDoc.documento.id = :documentoId
+              AND m.movimientoAnulado IS NULL
+              AND NOT EXISTS (SELECT 1 FROM Movimiento a WHERE a.movimientoAnulado = m)
+            """)
+    List<Movimiento> entradasVivasDeDocumento(UUID documentoId);
+
     /** True once some row points at this one as annulled (US-07). */
     boolean existsByMovimientoAnuladoId(UUID movimientoId);
 
