@@ -1,4 +1,4 @@
-package com.inventario.imagenes;
+package com.inventario.archivos;
 
 import com.inventario.common.ConflictoDeCatalogo;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,14 +12,15 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Stores the photos on disk, behind a Docker volume.
+ * Stores the files on disk, behind a Docker volume.
  *
  * <p>The content type is derived from the extension rather than stored beside
- * the bytes: the only extensions that reach here are the two US-03 accepts, so
- * a sidecar file per image would be state to keep in sync for nothing.
+ * the bytes: the handful of extensions that reach here are validated before
+ * they do, so a sidecar file per upload would be state to keep in sync for
+ * nothing.
  */
 @Component
-public class AlmacenEnDisco implements AlmacenDeImagenes {
+public class AlmacenEnDisco implements AlmacenDeArchivos {
 
     private final Path raiz;
 
@@ -28,7 +29,7 @@ public class AlmacenEnDisco implements AlmacenDeImagenes {
         try {
             Files.createDirectories(raiz);
         } catch (IOException ex) {
-            throw new UncheckedIOException("No se pudo crear el directorio de imagenes: " + raiz, ex);
+            throw new UncheckedIOException("No se pudo crear el directorio de archivos: " + raiz, ex);
         }
     }
 
@@ -39,7 +40,7 @@ public class AlmacenEnDisco implements AlmacenDeImagenes {
             Files.createDirectories(destino.getParent());
             Files.write(destino, contenido);
         } catch (IOException ex) {
-            throw new ConflictoDeCatalogo("No se pudo guardar la imagen '" + clave + "'.");
+            throw new ConflictoDeCatalogo("No se pudo guardar el archivo '" + clave + "'.");
         }
         return urlDe(clave);
     }
@@ -66,6 +67,10 @@ public class AlmacenEnDisco implements AlmacenDeImagenes {
         if (minusculas.endsWith(".jpg") || minusculas.endsWith(".jpeg")) {
             return Optional.of("image/jpeg");
         }
+        // US-11: the scanned document may be a photo or a PDF.
+        if (minusculas.endsWith(".pdf")) {
+            return Optional.of("application/pdf");
+        }
         return Optional.empty();
     }
 
@@ -78,9 +83,13 @@ public class AlmacenEnDisco implements AlmacenDeImagenes {
         }
     }
 
+    /**
+     * The URL new files get. The {@code /api/imagenes} prefix is still served,
+     * because producto rows already carry photo URLs written with it.
+     */
     @Override
     public String urlDe(String clave) {
-        return "/api/imagenes/" + clave;
+        return "/api/archivos/" + clave;
     }
 
     /**
@@ -91,7 +100,7 @@ public class AlmacenEnDisco implements AlmacenDeImagenes {
     private Path resolver(String clave) {
         Path destino = raiz.resolve(clave).normalize();
         if (!destino.startsWith(raiz)) {
-            throw new ConflictoDeCatalogo("Ruta de imagen invalida.");
+            throw new ConflictoDeCatalogo("Ruta de archivo inválida.");
         }
         return destino;
     }

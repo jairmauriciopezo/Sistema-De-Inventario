@@ -1,4 +1,4 @@
-package com.inventario.imagenes;
+package com.inventario.archivos;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -13,24 +13,29 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 
 /**
- * Serves the stored photos. Authenticated like everything else under /api: the
+ * Serves the stored files. Authenticated like everything else under /api: the
  * catalogue is not public, and the browser sends the session cookie with an
  * &lt;img&gt; request just as it does with any other.
+ *
+ * <p>Two prefixes on purpose. The photo URLs of US-03 are already written into
+ * producto rows as {@code /api/imagenes/...}, so that path stays; the scanned
+ * documents of US-11 are not images and get an honest name of their own.
  */
 @RestController
-@RequestMapping("/api/imagenes")
-public class ImagenController {
+@RequestMapping({"/api/imagenes", "/api/archivos"})
+public class ArchivoController {
 
-    private final AlmacenDeImagenes almacen;
+    private final AlmacenDeArchivos almacen;
 
-    public ImagenController(AlmacenDeImagenes almacen) {
+    public ArchivoController(AlmacenDeArchivos almacen) {
         this.almacen = almacen;
     }
 
     @GetMapping("/**")
     public ResponseEntity<byte[]> ver(HttpServletRequest peticion) {
         String ruta = (String) peticion.getAttribute(HandlerMapping.PATH_WITHIN_HANDLER_MAPPING_ATTRIBUTE);
-        String clave = ruta.substring("/api/imagenes/".length());
+        // Whichever prefix was used, the key is what follows it.
+        String clave = ruta.replaceFirst("^/api/(imagenes|archivos)/", "");
 
         return almacen.leer(clave)
                 .map(contenido -> ResponseEntity.ok()

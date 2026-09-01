@@ -1,5 +1,6 @@
 package com.inventario.imagenes;
 
+import com.inventario.archivos.AlmacenDeArchivos;
 import com.inventario.carga.dto.ProblemaCarga;
 import com.inventario.catalogo.Producto;
 import com.inventario.catalogo.ProductoRepository;
@@ -38,11 +39,11 @@ public class ImagenService {
     public record Resultado(int asociadas, List<ProblemaCarga> problemas) {
     }
 
-    private final AlmacenDeImagenes almacen;
+    private final AlmacenDeArchivos almacen;
     private final ProcesadorDeImagenes procesador;
     private final ProductoRepository productoRepository;
 
-    public ImagenService(AlmacenDeImagenes almacen,
+    public ImagenService(AlmacenDeArchivos almacen,
                          ProcesadorDeImagenes procesador,
                          ProductoRepository productoRepository) {
         this.almacen = almacen;

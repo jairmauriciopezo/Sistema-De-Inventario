@@ -1,9 +1,11 @@
 package com.inventario.catalogo;
 
 import com.inventario.catalogo.dto.MovimientoResponse;
+import com.inventario.catalogo.dto.SkuBusquedaResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -21,6 +23,15 @@ public class SkuController {
 
     public SkuController(ConsultaService consultaService) {
         this.consultaService = consultaService;
+    }
+
+    /**
+     * US-11: picking a SKU for a document line. Flat and by text, because the
+     * producto-shaped listing of US-04 makes that two clicks deep.
+     */
+    @GetMapping
+    public List<SkuBusquedaResponse> buscar(@RequestParam(name = "q", required = false) String texto) {
+        return consultaService.buscarSkus(texto).stream().map(SkuBusquedaResponse::de).toList();
     }
 
     @GetMapping("/{id}/movimientos")
