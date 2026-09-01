@@ -1,0 +1,91 @@
+<section class="reporte">
+  <header class="reporte__cabecera">
+    <div>
+      <p class="eyebrow">Libro mayor</p>
+      <h2>Movimientos</h2>
+    </div>
+
+    <label class="campo">
+      <span class="campo__etiqueta">Motivo</span>
+      <select [formControl]="filtro">
+        <option value="">Todos los movimientos</option>
+        @for (motivo of motivos; track motivo.tipo) {
+          <option [value]="motivo.tipo">{{ motivo.nombre }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="reporte__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>
+        @if (filtro.value) {
+          No hay movimientos con ese motivo.
+        } @else {
+          Todavía no hay movimientos registrados.
+        }
+      </p>
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Producto</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Motivo</th>
+            <th scope="col">Cantidad</th>
+            <th scope="col">Costo</th>
+            <th scope="col">Origen</th>
+            <th scope="col">Quién</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (movimiento of lista(); track movimiento.id) {
+            <tr>
+              <td class="cifra">
+                {{ movimiento.ocurridoEn | date: "dd/MM/yy HH:mm" }}
+              </td>
+              <td>
+                <a [routerLink]="['/catalogo', movimiento.skuId]">{{
+                  movimiento.producto
+                }}</a>
+                @if (movimiento.variante) {
+                  <span class="reporte__variante">
+                    · {{ movimiento.variante }}</span
+                  >
+                }
+              </td>
+              <td class="cifra">{{ movimiento.sku }}</td>
+              <td>
+                {{ nombreDeMotivo(movimiento.tipo) }}
+                @if (movimiento.motivo) {
+                  <span class="reporte__nota"> · {{ movimiento.motivo }}</span>
+                }
+              </td>
+              <td class="cifra" [class.cifra--cargo]="esSalida(movimiento)">
+                {{ movimiento.cantidad }}
+              </td>
+              <td class="cifra">
+                {{
+                  movimiento.costoUnitario === null
+                    ? "—"
+                    : (movimiento.costoUnitario | number: "1.2-2")
+                }}
+              </td>
+              <td>{{ nombreDeOrigen(movimiento.canalOrigen) }}</td>
+              <td>{{ movimiento.usuario }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

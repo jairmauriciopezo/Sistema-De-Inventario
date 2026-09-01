@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { MOTIVOS_DE_SALIDA, MotivoDeSalida } from '../salidas/salidas.model';
+import { SalidasService } from '../salidas/salidas.service';
 import {
   ErrorApi,
   Movimiento,
@@ -23,6 +25,7 @@ import { ProductoService } from './producto.service';
 export class ProductoFichaComponent implements OnInit {
   private readonly productos = inject(ProductoService);
   private readonly auth = inject(AuthService);
+  private readonly salidas = inject(SalidasService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
 
@@ -52,6 +55,15 @@ export class ProductoFichaComponent implements OnInit {
     cantidadContada: [0, [Validators.required, Validators.min(0)]],
     motivo: ['', Validators.required],
     costoUnitario: [null as number | null],
+  });
+
+  /** US-15: qué SKU está registrando una salida manual. */
+  readonly sacando = signal<string | null>(null);
+  readonly motivos = MOTIVOS_DE_SALIDA;
+  readonly salida = this.fb.nonNullable.group({
+    tipo: ['SALIDA_MERMA' as MotivoDeSalida, Validators.required],
+    cantidad: [1, [Validators.required, Validators.min(1)]],
+    nota: [''],
   });
 
   /** US-07: qué movimiento se está anulando. */
@@ -112,6 +124,7 @@ export class ProductoFichaComponent implements OnInit {
   abrirConteo(sku: SkuDetalle): void {
     this.contando.set(this.contando() === sku.id ? null : sku.id);
     this.ajustando.set(null);
+    this.sacando.set(null);
     this.anulando.set(null);
     this.error.set(null);
     this.aviso.set(null);
@@ -158,6 +171,7 @@ export class ProductoFichaComponent implements OnInit {
   abrirAjuste(sku: SkuDetalle): void {
     this.ajustando.set(this.ajustando() === sku.id ? null : sku.id);
     this.contando.set(null);
+    this.sacando.set(null);
     this.anulando.set(null);
     this.error.set(null);
     this.aviso.set(null);
@@ -209,6 +223,56 @@ export class ProductoFichaComponent implements OnInit {
             resultado.movimiento
               ? `Ajuste registrado: ${this.signo(resultado.diferencia)} unidades.`
               : 'Lo contado coincide con lo registrado. No se generó ningún movimiento.',
+          );
+          this.recargar(sku.id);
+        },
+        error: (fallo) => this.mostrarFallo(fallo),
+      });
+  }
+
+  // --- US-15: salida manual con motivo ------------------------------------
+
+  abrirSalida(sku: SkuDetalle): void {
+    this.sacando.set(this.sacando() === sku.id ? null : sku.id);
+    this.contando.set(null);
+    this.ajustando.set(null);
+    this.anulando.set(null);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.salida.reset({ tipo: 'SALIDA_MERMA', cantidad: 1, nota: '' });
+  }
+
+  registrarSalida(sku: SkuDetalle): void {
+    if (this.guardando()) {
+      return;
+    }
+
+    // El [max] del input agrega un validador de Angular, así que un formulario
+    // inválido es casi siempre "pediste más de lo que hay". Sin este mensaje el
+    // operador clickeaba y no pasaba absolutamente nada.
+    if (this.salida.invalid) {
+      this.salida.markAllAsTouched();
+      this.error.set(
+        this.salida.controls.cantidad.hasError('max')
+          ? `No hay stock suficiente: quedan ${sku.stock}.`
+          : 'Revisa el motivo y la cantidad antes de registrar la salida.',
+      );
+      return;
+    }
+
+    const { tipo, cantidad, nota } = this.salida.getRawValue();
+
+    this.guardando.set(true);
+    this.error.set(null);
+
+    this.salidas
+      .registrar(sku.id, { tipo, cantidad, nota: nota.trim() || null })
+      .subscribe({
+        next: (resultado) => {
+          this.sacando.set(null);
+          this.guardando.set(false);
+          this.aviso.set(
+            `Salida registrada. Quedan ${resultado.stockResultante}.`,
           );
           this.recargar(sku.id);
         },

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Validators } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProductoFichaComponent } from './producto-ficha.component';
@@ -316,5 +317,76 @@ describe('ProductoFichaComponent · movimientos', () => {
       movimiento: movimiento({ cantidad: 3 }),
     });
     http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  // --- US-15: salida manual con motivo -------------------------------------
+
+  it('registra una salida con su motivo y descuenta el stock', () => {
+    const conStock = { ...sku, stock: 10 };
+    componente.abrirSalida(conStock);
+    componente.salida.setValue({
+      tipo: 'SALIDA_MERMA',
+      cantidad: 3,
+      nota: 'Armazón quebrado',
+    });
+
+    componente.registrarSalida(conStock);
+
+    const peticion = http.expectOne('/api/skus/s1/salida');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({
+      tipo: 'SALIDA_MERMA',
+      cantidad: 3,
+      nota: 'Armazón quebrado',
+    });
+    peticion.flush({
+      movimiento: movimiento({ tipo: 'SALIDA_MERMA', cantidad: -3 }),
+      stockResultante: 7,
+      publicacion: [],
+    });
+
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+    expect(componente.aviso()).toContain('Quedan 7');
+  });
+
+  it('una nota vacía viaja como null, no como cadena vacía', () => {
+    const conStock = { ...sku, stock: 10 };
+    componente.abrirSalida(conStock);
+    componente.salida.setValue({ tipo: 'SALIDA_USO_INTERNO', cantidad: 1, nota: '   ' });
+
+    componente.registrarSalida(conStock);
+
+    const peticion = http.expectOne('/api/skus/s1/salida');
+    expect(peticion.request.body.nota).toBeNull();
+    peticion.flush({
+      movimiento: movimiento({ tipo: 'SALIDA_USO_INTERNO', cantidad: -1 }),
+      stockResultante: 9,
+      publicacion: [],
+    });
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  it('pedir más de lo que hay lo dice en pantalla y no manda nada', () => {
+    // El [max] del input agrega un validador de Angular: sin traducirlo a un
+    // mensaje, el operador clickeaba y no pasaba absolutamente nada.
+    const conStock = { ...sku, stock: 2 };
+    componente.abrirSalida(conStock);
+    componente.salida.setValue({ tipo: 'SALIDA_MERMA', cantidad: 5, nota: '' });
+    componente.salida.controls.cantidad.setValidators([Validators.max(conStock.stock)]);
+    componente.salida.controls.cantidad.updateValueAndValidity();
+
+    componente.registrarSalida(conStock);
+
+    http.expectNone('/api/skus/s1/salida');
+    expect(componente.error()).toContain('quedan 2');
+  });
+
+  it('el préstamo se ofrece pero no está disponible desde acá', () => {
+    // US-17 lo abre con su tercero; una SALIDA_PRESTAMO suelta sería un
+    // préstamo que nadie puede cobrar ni cerrar.
+    const prestamo = componente.motivos.find((m) => m.tipo === 'SALIDA_PRESTAMO');
+    expect(prestamo).toBeDefined();
+    expect(prestamo!.disponible).toBeFalse();
+    expect(componente.motivos.filter((m) => m.disponible).length).toBe(3);
   });
 });

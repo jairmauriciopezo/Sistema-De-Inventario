@@ -5,11 +5,15 @@ import com.inventario.catalogo.SkuRepository;
 import com.inventario.common.ConflictoDeCatalogo;
 import com.inventario.common.NoEncontrado;
 import com.inventario.compras.LineaDoc;
+import com.inventario.catalogo.dto.MovimientoDeReporteResponse;
 import com.inventario.catalogo.dto.MovimientoResponse;
 import com.inventario.movimiento.dto.AjustarPorConteoRequest;
 import com.inventario.movimiento.dto.ProgresoConteo;
 import com.inventario.movimiento.dto.ResultadoAjuste;
 import com.inventario.movimiento.dto.RegistrarInventarioInicialRequest;
+import com.inventario.movimiento.dto.RegistrarSalidaRequest;
+import com.inventario.movimiento.dto.ResultadoSalida;
+import com.inventario.publicacion.EvaluacionPublicacionService;
 import com.inventario.usuario.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +33,22 @@ import java.util.UUID;
 @Service
 public class MovimientoService {
 
+    /** US-15. El préstamo no está: lo abre US-17, con su tercero. */
+    private static final java.util.Set<TipoMovimiento> MOTIVOS_DE_SALIDA = java.util.EnumSet.of(
+            TipoMovimiento.SALIDA_VENTA_PRESENCIAL,
+            TipoMovimiento.SALIDA_MERMA,
+            TipoMovimiento.SALIDA_USO_INTERNO);
+
     private final MovimientoRepository movimientoRepository;
     private final SkuRepository skuRepository;
+    private final EvaluacionPublicacionService evaluacionPublicacion;
 
-    public MovimientoService(MovimientoRepository movimientoRepository, SkuRepository skuRepository) {
+    public MovimientoService(MovimientoRepository movimientoRepository,
+                             SkuRepository skuRepository,
+                             EvaluacionPublicacionService evaluacionPublicacion) {
         this.movimientoRepository = movimientoRepository;
         this.skuRepository = skuRepository;
+        this.evaluacionPublicacion = evaluacionPublicacion;
     }
 
     /** US-09: the initial inventory of one SKU, with its own date. */
@@ -128,6 +142,64 @@ public class MovimientoService {
                 // and the ledger reads in the order things were decided.
                 .ocurridoEn(OffsetDateTime.now())
                 .build());
+    }
+
+    /**
+     * US-15 y US-16: mercadería que sale, con el motivo que la explica.
+     *
+     * <p>El motivo es el tipo del movimiento. El préstamo se queda afuera a
+     * propósito: US-17 exige elegir un tercero y abrir un préstamo pendiente, y
+     * una SALIDA_PRESTAMO suelta sin tercero sería un préstamo que nadie puede
+     * cobrar ni cerrar.
+     *
+     * <p>La fila del SKU se bloquea antes de mirar el stock. Sin eso dos
+     * operadores vendiendo la última unidad pasan los dos la validación.
+     */
+    @Transactional
+    public ResultadoSalida registrarSalida(UUID skuId, RegistrarSalidaRequest peticion, Usuario usuario) {
+        if (!MOTIVOS_DE_SALIDA.contains(peticion.tipo())) {
+            throw new ConflictoDeCatalogo(peticion.tipo() == TipoMovimiento.SALIDA_PRESTAMO
+                    ? "Un préstamo se registra desde su propia pantalla, eligiendo a quién se le presta."
+                    : "Ese motivo no corresponde a una salida.");
+        }
+
+        Sku sku = skuRepository.bloquearParaConteo(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+
+        long stockAnterior = stockDe(skuId);
+        if (peticion.cantidad() > stockAnterior) {
+            // US-15: no se permite una salida mayor al stock disponible. El
+            // mensaje dice el número porque el operador tiene el producto en la
+            // mano y necesita saber contra qué está.
+            throw new ConflictoDeCatalogo("No hay stock suficiente: quedan " + stockAnterior
+                    + " y estás sacando " + peticion.cantidad() + ".");
+        }
+
+        // US-10: la salida se valoriza al promedio vigente y no lo mueve.
+        Valorizacion valor = valorizar(skuId, -peticion.cantidad(), null, false);
+
+        Movimiento salida = movimientoRepository.save(Movimiento.builder()
+                .sku(sku)
+                .tipo(peticion.tipo())
+                .cantidad(-peticion.cantidad())
+                .costoUnitario(valor.costoUnitario())
+                .costoPromedioResultante(valor.costoPromedio())
+                .motivo(limpiar(peticion.nota()))
+                // Derivado del tipo y nunca enviado por el cliente: el origen de
+                // un asiento es un hecho, y así la venta de US-16 y la de la
+                // pantalla de US-15 no pueden discrepar.
+                .canalOrigen(peticion.tipo() == TipoMovimiento.SALIDA_VENTA_PRESENCIAL
+                        ? CanalOrigen.PRESENCIAL
+                        : CanalOrigen.INTERNO)
+                .referencia(limpiar(peticion.referencia()))
+                .usuario(usuario)
+                .ocurridoEn(OffsetDateTime.now())
+                .build());
+
+        return new ResultadoSalida(
+                MovimientoResponse.recienCreado(salida),
+                stockAnterior - peticion.cantidad(),
+                evaluacionPublicacion.evaluar(List.of(skuId)));
     }
 
     /**
@@ -260,6 +332,19 @@ public class MovimientoService {
                 .map(fila -> ((Number) fila[1]).longValue())
                 .findFirst()
                 .orElse(0L);
+    }
+
+    /**
+     * US-15: los movimientos del negocio, filtrables por motivo. Con un tope,
+     * porque el libro solo crece y una pantalla no puede pedirlo entero.
+     */
+    @Transactional(readOnly = true)
+    public List<MovimientoDeReporteResponse> reporte(TipoMovimiento tipo, int limite) {
+        return movimientoRepository
+                .reporte(tipo, org.springframework.data.domain.PageRequest.of(0, limite))
+                .stream()
+                .map(MovimientoDeReporteResponse::de)
+                .toList();
     }
 
     /** US-09: counted versus pending, so the count can go shelf by shelf. */

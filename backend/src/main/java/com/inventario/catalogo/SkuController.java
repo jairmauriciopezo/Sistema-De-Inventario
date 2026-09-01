@@ -2,6 +2,7 @@ package com.inventario.catalogo;
 
 import com.inventario.catalogo.dto.MovimientoResponse;
 import com.inventario.catalogo.dto.SkuBusquedaResponse;
+import com.inventario.catalogo.dto.SkuVentaResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,6 +33,21 @@ public class SkuController {
     @GetMapping
     public List<SkuBusquedaResponse> buscar(@RequestParam(name = "q", required = false) String texto) {
         return consultaService.buscarSkus(texto).stream().map(SkuBusquedaResponse::de).toList();
+    }
+
+    /**
+     * US-16: el código de barras escaneado. Devuelve una lista porque el UPC no
+     * es único (regla 10): si cae más de un SKU, la pantalla exige elegir.
+     */
+    @GetMapping("/por-upc")
+    public List<SkuVentaResponse> porUpc(@RequestParam("upc") String upc) {
+        return consultaService.porUpc(upc);
+    }
+
+    /** US-16: el SKU elegido, con foto y stock para confirmar la venta. */
+    @GetMapping("/{id}/venta")
+    public SkuVentaResponse paraVenta(@PathVariable UUID id) {
+        return consultaService.paraVenta(id);
     }
 
     @GetMapping("/{id}/movimientos")

@@ -5,17 +5,25 @@
   </div>
 
   <nav class="barra__nav">
+    <a routerLink="/venta" routerLinkActive="activo">Venta</a>
     <a routerLink="/catalogo" routerLinkActive="activo">Catálogo</a>
+    <a routerLink="/movimientos" routerLinkActive="activo">Movimientos</a>
     <a routerLink="/compras/documentos" routerLinkActive="activo">Ingresos</a>
-    <a routerLink="/compras/proveedores" routerLinkActive="activo">Proveedores</a>
+    <a routerLink="/compras/proveedores" routerLinkActive="activo"
+      >Proveedores</a
+    >
   </nav>
 
   @if (usuario(); as actual) {
     <div class="barra__sesion">
       <p class="sesion__nombre">{{ actual.nombre }}</p>
-      <p class="sesion__rol">{{ actual.rol === 'OPERADOR' ? 'Operador' : 'Consultor' }}</p>
+      <p class="sesion__rol">
+        {{ actual.rol === "OPERADOR" ? "Operador" : "Consultor" }}
+      </p>
     </div>
-    <button type="button" class="boton boton--sutil" (click)="salir()">Salir</button>
+    <button type="button" class="boton boton--sutil" (click)="salir()">
+      Salir
+    </button>
   }
 </header>
 

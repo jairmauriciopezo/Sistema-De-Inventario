@@ -1,0 +1,157 @@
+.venta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.venta__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.venta__estado,
+.venta__aclaracion {
+  color: var(--tinta-suave);
+  margin: 0;
+}
+
+/* El campo de búsqueda es lo primero que ve el operador con el cliente
+   delante: más grande que un campo normal. */
+.buscador input {
+  font-size: 1.125rem;
+  padding: 0.875rem 1rem;
+}
+
+.opciones {
+  border: 1px solid var(--linea);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.opciones li + li {
+  border-top: 1px solid var(--linea);
+}
+
+.opciones button {
+  align-items: baseline;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  width: 100%;
+}
+
+.opciones button:hover {
+  background: var(--barra);
+}
+
+.opciones__variante {
+  flex: 1;
+}
+
+.opciones__stock,
+.opciones__variante {
+  color: var(--tinta-suave);
+}
+
+.ficha {
+  align-items: start;
+  border: 1px solid var(--linea);
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 8rem 1fr auto;
+  padding: 1.25rem;
+}
+
+.ficha__foto {
+  align-items: center;
+  aspect-ratio: 1;
+  background: var(--barra);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ficha__foto img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.ficha__sinfoto {
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+}
+
+.ficha__datos h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.25rem 0;
+}
+
+.ficha__sku {
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.ficha__marca,
+.ficha__variante {
+  color: var(--tinta-suave);
+  margin: 0;
+}
+
+.ficha__stock {
+  margin: 0.75rem 0 0;
+}
+
+.ficha__stock .cifra {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-left: 0.5rem;
+}
+
+.ficha__accion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 12rem;
+}
+
+.boton--vender {
+  background: var(--abono);
+  border-color: var(--abono);
+  font-size: 1rem;
+  padding: 0.875rem 1.25rem;
+}
+
+.enlace-sutil {
+  background: none;
+  border: none;
+  color: var(--tinta-suave);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0;
+  text-decoration: underline;
+}
+
+@media (max-width: 40rem) {
+  .ficha {
+    grid-template-columns: 5rem 1fr;
+  }
+
+  .ficha__accion {
+    grid-column: 1 / -1;
+  }
+}

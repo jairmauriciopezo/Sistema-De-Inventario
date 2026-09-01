@@ -15,9 +15,13 @@
   margin: 0.125rem 0 0;
 }
 
+/* Con cinco secciones la fila ya no entra en un teléfono, y la barra padre
+   solo envuelve bloques enteros: sin esto los últimos enlaces se salían de la
+   pantalla y el cuerpo entero se desbordaba a lo ancho. */
 .barra__nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
   margin-right: auto;
 }
 

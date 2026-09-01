@@ -4,6 +4,7 @@ import com.inventario.catalogo.dto.CanalPrecioResponse;
 import com.inventario.catalogo.dto.MovimientoResponse;
 import com.inventario.catalogo.dto.ProductoDetalleResponse;
 import com.inventario.catalogo.dto.SkuDetalleResponse;
+import com.inventario.catalogo.dto.SkuVentaResponse;
 import com.inventario.common.NoEncontrado;
 import com.inventario.movimiento.Movimiento;
 import com.inventario.movimiento.MovimientoRepository;
@@ -66,6 +67,34 @@ public class ConsultaService {
                 .sorted(Comparator.comparing(Sku::getSku))
                 .limit(50)
                 .toList();
+    }
+
+    /**
+     * US-16: resolver un código de barras escaneado.
+     *
+     * <p>Endpoint aparte de la búsqueda por texto porque escanear es otra
+     * intención: un texto que contenga esos dígitos no es un escaneo, y el
+     * operador que apunta la pistola espera el producto, no una lista de
+     * coincidencias parciales.
+     */
+    @Transactional(readOnly = true)
+    public List<SkuVentaResponse> porUpc(String upc) {
+        if (upc == null || upc.isBlank()) {
+            return List.of();
+        }
+        List<Sku> skus = skuRepository.porUpc(upc.trim());
+        Map<UUID, Long> stock = stockPorSku(skus.stream().map(Sku::getId).toList());
+        return skus.stream()
+                .map(sku -> SkuVentaResponse.de(sku, stock.getOrDefault(sku.getId(), 0L)))
+                .toList();
+    }
+
+    /** US-16: el SKU elegido, con lo que la pantalla necesita mostrar. */
+    @Transactional(readOnly = true)
+    public SkuVentaResponse paraVenta(UUID skuId) {
+        Sku sku = skuRepository.findById(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+        return SkuVentaResponse.de(sku, stockPorSku(List.of(skuId)).getOrDefault(skuId, 0L));
     }
 
     @Transactional(readOnly = true)
