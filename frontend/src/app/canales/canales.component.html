@@ -1,0 +1,300 @@
+<section class="canales">
+  <header class="canales__cabecera">
+    <div>
+      <p class="eyebrow">Publicación</p>
+      <h2>Canales</h2>
+      <p class="canales__ayuda">
+        Cuánto se ofrece de cada producto en cada plataforma. El envío
+        automático es US-21 y todavía no existe: acá se decide con qué números
+        se va a calcular cuando exista.
+      </p>
+    </div>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="canales__estado">Cargando…</p>
+  } @else {
+    @for (canal of lista(); track canal.id) {
+      <article class="canal">
+        <header class="canal__cabecera">
+          <div>
+            <h3>{{ canal.nombre }}</h3>
+            <p class="canal__estado">
+              @if (canal.activo) {
+                <span class="estado estado--activo">Activo</span>
+              } @else {
+                <span class="estado estado--inactivo">Inactivo</span>
+              }
+              · tope por defecto
+              @if (canal.topePorDefecto === null) {
+                <span>sin tope</span>
+              } @else {
+                <span class="cifra">{{ canal.topePorDefecto }}</span>
+              }
+              · comisión
+              <span class="cifra">{{ canal.comisionPorcentaje }}%</span>
+            </p>
+            <p class="canal__estado">
+              <span class="cifra">{{ canal.skusPublicados }}</span> SKU
+              publicados
+              @if (canal.skusSinCodigo > 0) {
+                ·
+                <span class="cifra cifra--cargo">{{
+                  canal.skusSinCodigo
+                }}</span>
+                sin código externo, que no se sincronizan
+              }
+            </p>
+          </div>
+
+          <div class="canal__acciones">
+            <button
+              type="button"
+              class="enlace-sutil"
+              (click)="verPublicaciones(canal)"
+            >
+              {{ viendo() === canal.id ? "Ocultar SKU" : "Ver SKU" }}
+            </button>
+            @if (esOperador()) {
+              <button
+                type="button"
+                class="enlace-sutil"
+                (click)="editar(canal)"
+              >
+                {{ editando() === canal.id ? "Cancelar" : "Configurar" }}
+              </button>
+            }
+          </div>
+        </header>
+
+        @if (editando() === canal.id) {
+          <form
+            class="ficha-form"
+            [formGroup]="formulario"
+            (ngSubmit)="guardarCanal(canal)"
+            novalidate
+          >
+            <label class="campo">
+              <span class="campo__etiqueta">Tope por defecto</span>
+              <input
+                type="number"
+                formControlName="topePorDefecto"
+                min="0"
+                step="1"
+              />
+              <span class="campo__ayuda">
+                En blanco es sin tope: se ofrece todo el disponible. Cero es no
+                publicar nada.
+              </span>
+            </label>
+
+            <label class="campo">
+              <span class="campo__etiqueta">Comisión (%)</span>
+              <input
+                type="number"
+                formControlName="comisionPorcentaje"
+                min="0"
+                max="100"
+                step="0.01"
+              />
+              <span class="campo__ayuda">
+                Lo que cobra la plataforma. Se usa en el margen de US-25.
+              </span>
+            </label>
+
+            <label class="interruptor">
+              <input type="checkbox" formControlName="activo" />
+              <span>Canal activo</span>
+            </label>
+
+            <button type="submit" class="boton" [disabled]="guardando()">
+              {{ guardando() ? "Guardando…" : "Guardar" }}
+            </button>
+          </form>
+        }
+
+        @if (viendo() === canal.id) {
+          <div class="publicaciones">
+            <div class="publicaciones__barra">
+              <button
+                type="button"
+                class="enlace-sutil"
+                (click)="alternarSinCodigo(canal.id)"
+              >
+                {{
+                  soloSinCodigo()
+                    ? "Ver todos"
+                    : "Ver solo los que no se sincronizan"
+                }}
+              </button>
+
+              @if (esOperador()) {
+                <!-- El importador vive acá y no en la cabecera: se llega a él
+                     justo después de ver cuántos SKU no se sincronizan. -->
+                <label class="campo campo--importar">
+                  <span class="campo__etiqueta">Importar códigos externos</span>
+                  <input
+                    type="file"
+                    accept=".xlsx"
+                    [disabled]="importando()"
+                    (change)="importar($event, canal)"
+                  />
+                  <span class="campo__ayuda">
+                    Un .xlsx con las columnas
+                    <span class="cifra">codigo_externo</span> y
+                    <span class="cifra">upc</span>, cruzado contra nuestro
+                    catálogo por código de barras.
+                  </span>
+                </label>
+              }
+            </div>
+
+            @if (importacion(); as resultado) {
+              @if (importadoEn() === canal.id) {
+                <!-- El resultado va dentro del canal que lo produjo: al final de
+                     la página había que buscarlo pasando los otros dos. -->
+                <div class="importacion">
+                  <h4>Resultado del cruce</h4>
+                  <p>
+                    <span class="cifra">{{ resultado.asignados }}</span>
+                    asignados por coincidencia única de código de barras.
+                  </p>
+
+                  @if (resultado.ambiguos.length > 0) {
+                    <!-- Regla 10: el UPC se repite entre variantes a propósito. -->
+                    <p class="aviso">
+                      <span class="cifra">{{ resultado.ambiguos.length }}</span>
+                      código(s) caen sobre más de una variante y no se asignaron
+                      solos. Elegir una al azar dejaría el código en el producto
+                      equivocado: asígnalos a mano.
+                    </p>
+                    <div class="tabla-scroll">
+                      <table class="libro-tabla">
+                        <thead>
+                          <tr>
+                            <th scope="col">Fila</th>
+                            <th scope="col">Código externo</th>
+                            <th scope="col">Código de barras</th>
+                            <th scope="col">Candidatos</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (fila of resultado.ambiguos; track fila.fila) {
+                            <tr>
+                              <td class="cifra">{{ fila.fila }}</td>
+                              <td class="cifra">{{ fila.codigoExterno }}</td>
+                              <td class="cifra">{{ fila.upc }}</td>
+                              <td class="cifra">{{ fila.skus.join(", ") }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+
+                  @if (resultado.sinPareja.length > 0) {
+                    <p class="canales__estado">
+                      <span class="cifra">{{
+                        resultado.sinPareja.length
+                      }}</span>
+                      código(s) sin pareja en nuestro catálogo.
+                    </p>
+                    <div class="tabla-scroll">
+                      <table class="libro-tabla">
+                        <thead>
+                          <tr>
+                            <th scope="col">Fila</th>
+                            <th scope="col">Código externo</th>
+                            <th scope="col">Código de barras</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (fila of resultado.sinPareja; track fila.fila) {
+                            <tr>
+                              <td class="cifra">{{ fila.fila }}</td>
+                              <td class="cifra">
+                                {{ fila.codigoExterno ?? "—" }}
+                              </td>
+                              <td class="cifra">{{ fila.upc ?? "—" }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            @if (publicaciones().length === 0) {
+              <p class="canales__estado">
+                @if (soloSinCodigo()) {
+                  Todos los SKU de este canal tienen su código externo.
+                } @else {
+                  Este canal todavía no tiene ningún SKU publicado.
+                }
+              </p>
+            } @else {
+              <div class="tabla-scroll">
+                <table class="libro-tabla">
+                  <thead>
+                    <tr>
+                      <th scope="col">SKU</th>
+                      <th scope="col">Producto</th>
+                      <th scope="col">Código externo</th>
+                      <th scope="col">Stock</th>
+                      <th scope="col">Reserva</th>
+                      <th scope="col">Tope</th>
+                      <th scope="col">Se publica</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of publicaciones(); track p.skuId + p.canalId) {
+                      <tr>
+                        <td class="cifra">{{ p.sku }}</td>
+                        <td>
+                          {{ p.producto }}
+                          @if (p.variante) {
+                            <span class="canal__estado">
+                              · {{ p.variante }}</span
+                            >
+                          }
+                        </td>
+                        <td>
+                          @if (p.skuExterno) {
+                            <span class="cifra">{{ p.skuExterno }}</span>
+                          } @else {
+                            <span class="sin-codigo"
+                              >Sin asignar · no se sincroniza</span
+                            >
+                          }
+                        </td>
+                        <td class="cifra">{{ p.stock }}</td>
+                        <td class="cifra">{{ p.reserva }}</td>
+                        <td>
+                          @if (p.topeEfectivo === null) {
+                            <span class="canal__estado">sin tope</span>
+                          } @else {
+                            <span class="cifra">{{ p.topeEfectivo }}</span>
+                          }
+                        </td>
+                        <td class="cifra">{{ p.cantidadPublicada }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+      </article>
+    }
+  }
+</section>

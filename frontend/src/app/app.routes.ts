@@ -58,6 +58,12 @@ export const routes: Routes = [
           import('./salidas/venta.component').then((m) => m.VentaComponent),
       },
       {
+        // US-20 y US-23: topes, reserva y códigos externos por canal.
+        path: 'canales',
+        loadComponent: () =>
+          import('./canales/canales.component').then((m) => m.CanalesComponent),
+      },
+      {
         // US-17 y US-18: los préstamos pendientes y su cierre.
         path: 'prestamos',
         loadComponent: () =>
