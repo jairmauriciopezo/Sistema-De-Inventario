@@ -297,5 +297,11 @@
   .sku__cifras {
     gap: 1.25rem;
   }
+}
 
+/* US-15: la aclaración del préstamo ocupa su propia línea. Dentro del campo
+   descuadraba la fila entera, porque .conteo alinea por el borde inferior. */
+.conteo__nota {
+  flex: 1 0 100%;
+  margin: 0;
 }

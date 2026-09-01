@@ -165,8 +165,77 @@
               >
                 {{ ajustando() === sku.id ? "Cancelar" : "Ajustar por conteo" }}
               </button>
+
+              <!-- US-15: descontar indicando por qué sale. -->
+              <button
+                type="button"
+                class="boton boton--sutil"
+                (click)="abrirSalida(sku)"
+              >
+                {{ sacando() === sku.id ? "Cancelar" : "Registrar salida" }}
+              </button>
             }
           </div>
+
+          @if (sacando() === sku.id) {
+            <form
+              class="conteo"
+              [formGroup]="salida"
+              (ngSubmit)="registrarSalida(sku)"
+              novalidate
+            >
+              <label class="campo">
+                <span class="campo__etiqueta">Motivo</span>
+                <select formControlName="tipo">
+                  @for (motivo of motivos; track motivo.tipo) {
+                    <option
+                      [value]="motivo.tipo"
+                      [disabled]="!motivo.disponible"
+                    >
+                      {{ motivo.nombre }}
+                    </option>
+                  }
+                </select>
+              </label>
+
+              <label class="campo">
+                <span class="campo__etiqueta">Cantidad</span>
+                <input
+                  type="number"
+                  formControlName="cantidad"
+                  min="1"
+                  [max]="sku.stock"
+                  step="1"
+                />
+                <span class="campo__ayuda">Quedan {{ sku.stock }}.</span>
+              </label>
+
+              <label class="campo campo--ancho">
+                <span class="campo__etiqueta">Nota (opcional)</span>
+                <input
+                  type="text"
+                  formControlName="nota"
+                  placeholder="Armazón quebrado al limpiarlo"
+                />
+              </label>
+
+              <button
+                type="submit"
+                class="boton conteo__accion"
+                [disabled]="guardando() || sku.stock === 0"
+              >
+                {{ guardando() ? "Registrando…" : "Registrar salida" }}
+              </button>
+
+              @for (motivo of motivos; track motivo.tipo) {
+                @if (!motivo.disponible) {
+                  <p class="campo__ayuda conteo__nota">
+                    {{ motivo.nombre }}: {{ motivo.ayuda }}
+                  </p>
+                }
+              }
+            </form>
+          }
 
           @if (ajustando() === sku.id) {
             <form

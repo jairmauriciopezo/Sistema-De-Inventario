@@ -52,6 +52,18 @@ export const routes: Routes = [
           ),
       },
       {
+        // US-16: la venta en mostrador es lo que más se usa; primera en la lista.
+        path: 'venta',
+        loadComponent: () =>
+          import('./salidas/venta.component').then((m) => m.VentaComponent),
+      },
+      {
+        // US-15: el reporte de movimientos, filtrable por motivo.
+        path: 'movimientos',
+        loadComponent: () =>
+          import('./salidas/reporte.component').then((m) => m.ReporteComponent),
+      },
+      {
         // US-13: la ruta más específica primero, como el resto de este archivo.
         path: 'compras/proveedores/:id/codigos',
         loadComponent: () =>

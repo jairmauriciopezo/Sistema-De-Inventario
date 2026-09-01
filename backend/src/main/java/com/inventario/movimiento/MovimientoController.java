@@ -6,6 +6,9 @@ import com.inventario.movimiento.dto.AnularMovimientoRequest;
 import com.inventario.movimiento.dto.ResultadoAjuste;
 import com.inventario.movimiento.dto.ProgresoConteo;
 import com.inventario.movimiento.dto.RegistrarInventarioInicialRequest;
+import com.inventario.movimiento.dto.RegistrarSalidaRequest;
+import com.inventario.movimiento.dto.ResultadoSalida;
+import com.inventario.catalogo.dto.MovimientoDeReporteResponse;
 import com.inventario.seguridad.UsuarioAutenticado;
 import com.inventario.usuario.UsuarioRepository;
 import jakarta.validation.Valid;
@@ -17,9 +20,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -60,6 +65,27 @@ public class MovimientoController {
                                      @AuthenticationPrincipal UsuarioAutenticado autenticado) {
         return MovimientoResponse.recienCreado(
                 movimientoService.anular(id, peticion.motivo(), usuario(autenticado)));
+    }
+
+    /** US-15 y US-16: mercadería que sale, con el motivo que la explica. */
+    @PostMapping("/skus/{id}/salida")
+    @PreAuthorize("hasRole('OPERADOR')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ResultadoSalida salida(@PathVariable UUID id,
+                                  @Valid @RequestBody RegistrarSalidaRequest peticion,
+                                  @AuthenticationPrincipal UsuarioAutenticado autenticado) {
+        return movimientoService.registrarSalida(id, peticion, usuario(autenticado));
+    }
+
+    /**
+     * US-15: el reporte de movimientos, filtrable por motivo. Lo leen los dos
+     * roles: mirar lo que pasó no es escribir.
+     */
+    @GetMapping("/movimientos")
+    public List<MovimientoDeReporteResponse> reporte(
+            @RequestParam(name = "tipo", required = false) TipoMovimiento tipo,
+            @RequestParam(name = "limite", defaultValue = "200") int limite) {
+        return movimientoService.reporte(tipo, Math.clamp(limite, 1, 500));
     }
 
     /** US-08: adjust one SKU against what was physically counted. */

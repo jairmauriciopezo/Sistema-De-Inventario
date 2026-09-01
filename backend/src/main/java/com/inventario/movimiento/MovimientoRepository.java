@@ -37,6 +37,21 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, UUID> {
             """, nativeQuery = true)
     List<Object[]> costoPromedioActualPorSku(Collection<UUID> skuIds);
 
+    /**
+     * US-15: "los reportes permiten filtrar los movimientos por motivo". El
+     * motivo es el tipo, así que el filtro cae sobre una columna indexada.
+     * Un tipo nulo trae todos.
+     */
+    @Query("""
+            SELECT m FROM Movimiento m
+            LEFT JOIN FETCH m.usuario
+            JOIN FETCH m.sku s
+            JOIN FETCH s.producto
+            WHERE (:tipo IS NULL OR m.tipo = :tipo)
+            ORDER BY m.ocurridoEn DESC, m.creadoEn DESC
+            """)
+    List<Movimiento> reporte(TipoMovimiento tipo, org.springframework.data.domain.Pageable pagina);
+
     /** US-04: the complete history of one SKU, oldest first, as a ledger reads. */
     @Query("""
             SELECT m FROM Movimiento m

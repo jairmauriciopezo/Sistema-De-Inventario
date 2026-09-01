@@ -1,0 +1,144 @@
+<section class="venta">
+  <header class="venta__cabecera">
+    <div>
+      <p class="eyebrow">Mostrador</p>
+      <h2>Venta presencial</h2>
+    </div>
+  </header>
+
+  @if (vendido(); as ultima) {
+    <p class="aviso" role="status">
+      Vendido: <span class="cifra">{{ ultima.cantidad }}</span> de
+      <span class="cifra">{{ ultima.sku }}</span
+      >. Quedan <span class="cifra">{{ ultima.stock }}</span
+      >.
+    </p>
+  }
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (!esOperador()) {
+    <p class="aviso aviso--error">Solo un operador puede registrar ventas.</p>
+  } @else {
+    @if (elegido(); as sku) {
+      <!-- US-16: foto, nombre y stock antes de confirmar. -->
+      <div class="ficha">
+        <div class="ficha__foto">
+          @if (sku.fotoUrl) {
+            <img [src]="sku.fotoUrl" [alt]="sku.producto" />
+          } @else {
+            <span class="ficha__sinfoto">Sin foto</span>
+          }
+        </div>
+
+        <div class="ficha__datos">
+          <p class="cifra ficha__sku">{{ sku.sku }}</p>
+          <h3>{{ sku.producto }}</h3>
+          @if (sku.marca) {
+            <p class="ficha__marca">{{ sku.marca }}</p>
+          }
+          @if (sku.variante) {
+            <p class="ficha__variante">{{ sku.variante }}</p>
+          }
+          <p class="ficha__stock">
+            Stock disponible
+            <span class="cifra" [class.cifra--cargo]="sku.stock === 0">{{
+              sku.stock
+            }}</span>
+          </p>
+        </div>
+
+        <div class="ficha__accion">
+          <label class="campo">
+            <span class="campo__etiqueta">Cantidad</span>
+            <input
+              type="number"
+              [formControl]="cantidad"
+              min="1"
+              [max]="sku.stock"
+              step="1"
+            />
+          </label>
+
+          <button
+            type="button"
+            class="boton boton--vender"
+            [disabled]="vendiendo() || sku.stock === 0"
+            (click)="vender()"
+          >
+            {{ vendiendo() ? "Registrando…" : "Registrar venta" }}
+          </button>
+
+          <button type="button" class="enlace-sutil" (click)="cambiar()">
+            Buscar otro
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- Sin <form>: ReactiveFormsModule no aplica NgForm a un formulario
+           suelto, así que (ngSubmit) nunca dispararía y el Enter de la pistola
+           de códigos recargaría la página. -->
+      <div class="buscador">
+        <label class="campo">
+          <span class="campo__etiqueta"
+            >Escanea el código de barras o busca por nombre</span
+          >
+          <input
+            #entrada
+            type="search"
+            [formControl]="busqueda"
+            (keydown.enter)="alEnviar()"
+            autocomplete="off"
+            spellcheck="false"
+            autofocus
+            placeholder="7501234567890 o «aviator»"
+          />
+        </label>
+      </div>
+
+      @if (buscando()) {
+        <p class="venta__estado">Buscando…</p>
+      }
+
+      @if (opcionesDelEscaneo().length > 0) {
+        <!-- Regla 10: el UPC puede repetirse entre variantes, así que acá se exige elegir. -->
+        <p class="venta__aclaracion">
+          Ese código lo comparten {{ opcionesDelEscaneo().length }} variantes.
+          Elige cuál sale.
+        </p>
+        <ul class="opciones">
+          @for (opcion of opcionesDelEscaneo(); track opcion.id) {
+            <li>
+              <button type="button" (click)="seleccionar(opcion)">
+                <span class="cifra">{{ opcion.sku }}</span>
+                <span class="opciones__variante">{{
+                  opcion.variante ?? "Sin variante"
+                }}</span>
+                <span class="opciones__stock">
+                  stock <span class="cifra">{{ opcion.stock }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (resultados().length > 0) {
+        <ul class="opciones">
+          @for (sku of resultados(); track sku.id) {
+            <li>
+              <button type="button" (click)="elegirDeLaBusqueda(sku)">
+                <span class="cifra">{{ sku.sku }}</span>
+                <span class="opciones__variante">
+                  {{ sku.producto }}
+                  @if (sku.variante) {
+                    · {{ sku.variante }}
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
