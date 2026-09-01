@@ -1,5 +1,6 @@
 package com.inventario;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -14,10 +15,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class LimpiezaDeDatos {
 
+    private static final String SUFIJO_EXIGIDO = "_test";
+
     private final JdbcTemplate jdbcTemplate;
 
     public LimpiezaDeDatos(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    /**
+     * The real safeguard, and it lives here rather than in a config file
+     * because this is where the destructive statement is: whatever profile the
+     * suite was launched with, and from Maven or from an IDE, nothing empties a
+     * database that is not the test one.
+     *
+     * <p>This class once truncated the development database because the tests
+     * inherited its datasource. Checking at the point of damage is what makes
+     * that impossible to repeat by accident.
+     */
+    @PostConstruct
+    void exigirBaseDeTests() {
+        String base = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        if (base == null || !base.endsWith(SUFIJO_EXIGIDO)) {
+            throw new IllegalStateException(
+                    "Los tests vacían las tablas y apuntan a la base '" + base + "', "
+                            + "que no termina en '" + SUFIJO_EXIGIDO + "'. Se aborta antes de borrar nada. "
+                            + "Crea la base con: createdb -O inventario inventario_test");
+        }
     }
 
     public void todo() {
