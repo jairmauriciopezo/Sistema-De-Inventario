@@ -77,15 +77,10 @@ public class EvaluacionPublicacionService {
     }
 
     private CambioDePublicacion evaluarUna(Publicacion publicacion, long stock) {
-        Integer tope = publicacion.getTope() != null
-                ? publicacion.getTope()
-                : publicacion.getCanal().getTopePorDefecto();
-
-        long disponible = stock - publicacion.getReserva();
-        // The tope is a ceiling: with no tope the whole available stock is
-        // offered, never more. Negative available stock publishes zero rather
-        // than a negative quantity no platform would accept.
-        long calculada = tope == null ? disponible : Math.min(tope, disponible);
+        // Regla 4, en el único sitio donde vive: la pantalla de US-20 muestra
+        // exactamente este número.
+        Integer tope = CantidadPublicada.topeEfectivo(
+                publicacion.getTope(), publicacion.getCanal().getTopePorDefecto());
 
         return new CambioDePublicacion(
                 publicacion.getSku().getId(),
@@ -93,7 +88,7 @@ public class EvaluacionPublicacionService {
                 publicacion.getCanal().getNombre(),
                 publicacion.getSkuExterno(),
                 publicacion.getUltimaCantidadEnviada(),
-                (int) Math.max(0, calculada),
+                CantidadPublicada.calcular(tope, stock, publicacion.getReserva()),
                 stock,
                 publicacion.getReserva(),
                 tope);

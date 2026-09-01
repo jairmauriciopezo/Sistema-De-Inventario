@@ -51,5 +51,14 @@ public class LimpiezaDeDatos {
                          sku, producto, usuario
                 RESTART IDENTITY CASCADE
                 """);
+
+        // canal no se trunca: lo siembra la migración V7 y truncarlo dejaría al
+        // sistema sin canales. Pero es configuración mutable (US-20 fija tope y
+        // comisión, y varios tests lo activan), así que se devuelve a lo que la
+        // migración dejó. Sin esto un canal activado por un test se filtra al
+        // siguiente y lo hace fallar por algo que ese test nunca tocó.
+        jdbcTemplate.update("""
+                UPDATE canal SET comision_porcentaje = 0, tope_por_defecto = NULL, activo = FALSE
+                """);
     }
 }
