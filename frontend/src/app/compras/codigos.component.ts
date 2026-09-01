@@ -116,6 +116,7 @@ export class CodigosComponent implements OnInit, OnDestroy {
   elegirSku(sku: SkuBusqueda): void {
     this.formulario.patchValue({ skuId: sku.id, sku: sku.sku });
     this.resultados.set([]);
+    this.busqueda.setValue('', { emitEvent: false });
   }
 
   guardar(): void {

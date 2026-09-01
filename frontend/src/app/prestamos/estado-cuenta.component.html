@@ -1,0 +1,153 @@
+<section class="cuenta">
+  <header class="cuenta__cabecera">
+    <div>
+      <p class="eyebrow">Estado de cuenta</p>
+      <h2>{{ estado()?.tercero?.nombre ?? "Tercero" }}</h2>
+      @if (estado()?.tercero?.telefono; as telefono) {
+        <p class="cuenta__dato">{{ telefono }}</p>
+      }
+      @if (estado()?.tercero?.documentoIdentidad; as documento) {
+        <p class="cuenta__dato cifra">{{ documento }}</p>
+      }
+    </div>
+    <a class="boton boton--sutil" routerLink="/prestamos">Volver</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="cuenta__dato">Cargando…</p>
+  } @else {
+    @if (estado(); as cuenta) {
+      <div class="totales">
+        <div class="total">
+          <p class="campo__etiqueta">Unidades pendientes</p>
+          <p
+            class="cifra total__cifra"
+            [class.cifra--cargo]="cuenta.unidadesPendientes > 0"
+          >
+            {{ cuenta.unidadesPendientes }}
+          </p>
+        </div>
+        <div class="total">
+          <p class="campo__etiqueta">Valorizadas al costo</p>
+          <p class="cifra total__cifra">
+            {{
+              cuenta.valorPendiente === null
+                ? "—"
+                : (cuenta.valorPendiente | number: "1.2-2")
+            }}
+          </p>
+        </div>
+        <div class="total">
+          <p class="campo__etiqueta">Devuelto en producto</p>
+          <p class="cifra total__cifra">
+            {{ cuenta.unidadesDevueltasEnProducto }}
+          </p>
+        </div>
+        <div class="total">
+          <p class="campo__etiqueta">Pagado en efectivo</p>
+          <p class="cifra total__cifra">
+            {{ cuenta.unidadesPagadasEnEfectivo }}
+            @if (cuenta.totalPagadoEnEfectivo) {
+              <span class="total__monto">
+                ({{ cuenta.totalPagadoEnEfectivo | number: "1.2-2" }})</span
+              >
+            }
+          </p>
+        </div>
+      </div>
+
+      @if (cuenta.prestamos.length === 0) {
+        <div class="vacio">
+          <p>Este tercero no tiene préstamos registrados.</p>
+        </div>
+      } @else {
+        <div class="tabla-scroll">
+          <table class="libro-tabla">
+            <thead>
+              <tr>
+                <th scope="col">SKU</th>
+                <th scope="col">Producto</th>
+                <th scope="col">Prestado</th>
+                <th scope="col">Pendiente</th>
+                <th scope="col">Días</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (prestamo of cuenta.prestamos; track prestamo.id) {
+                <tr>
+                  <td class="cifra">{{ prestamo.sku }}</td>
+                  <td>
+                    {{ prestamo.producto }}
+                    @if (prestamo.variante) {
+                      <span class="cuenta__dato">
+                        · {{ prestamo.variante }}</span
+                      >
+                    }
+                  </td>
+                  <td class="cifra">{{ prestamo.cantidad }}</td>
+                  <td
+                    class="cifra"
+                    [class.cifra--cargo]="prestamo.pendiente > 0"
+                  >
+                    {{ prestamo.pendiente }}
+                  </td>
+                  <td class="cifra">{{ prestamo.diasTranscurridos }}</td>
+                  <td>
+                    @if (prestamo.pendiente === 0) {
+                      <span class="estado estado--cerrado">Cerrado</span>
+                    } @else if (prestamo.cierres.length > 0) {
+                      <span class="estado estado--parcial">Parcial</span>
+                    } @else {
+                      <span class="estado estado--pendiente">Pendiente</span>
+                    }
+                  </td>
+                </tr>
+
+                @if (prestamo.cierres.length > 0) {
+                  <tr>
+                    <td colspan="6" class="celda-form">
+                      <ul class="cierres">
+                        @for (c of prestamo.cierres; track c.id) {
+                          <li>
+                            <span class="cifra">{{ c.cantidad }}</span>
+                            · {{ nombreDeCierre(c.tipoCierre) }}
+                            @if (c.destino) {
+                              <span class="cuenta__dato">
+                                ({{ nombreDeDestino(c.destino) }})</span
+                              >
+                            }
+                            @if (c.skuRecibido) {
+                              <span class="cuenta__dato">
+                                · recibido
+                                <span class="cifra">{{
+                                  c.skuRecibido
+                                }}</span></span
+                              >
+                            }
+                            @if (c.montoPagado !== null) {
+                              <span class="cuenta__dato">
+                                ·
+                                <span class="cifra">{{
+                                  c.montoPagado | number: "1.2-2"
+                                }}</span></span
+                              >
+                            }
+                          </li>
+                        }
+                      </ul>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

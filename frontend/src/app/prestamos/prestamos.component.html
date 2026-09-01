@@ -1,0 +1,339 @@
+<section class="prestamos">
+  <header class="prestamos__cabecera">
+    <div>
+      <p class="eyebrow">Mercadería afuera</p>
+      <h2>Préstamos</h2>
+    </div>
+
+    @if (esOperador()) {
+      <button type="button" class="boton" (click)="abrirRegistro()">
+        {{ registrando() ? "Cancelar" : "Registrar préstamo" }}
+      </button>
+    }
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  @if (registrando()) {
+    <form
+      class="ficha-form"
+      [formGroup]="formulario"
+      (ngSubmit)="registrar()"
+      novalidate
+    >
+      <h3>Nuevo préstamo</h3>
+
+      @if (terceroNuevo()) {
+        <label class="campo">
+          <span class="campo__etiqueta">Nombre</span>
+          <input
+            type="text"
+            formControlName="nombre"
+            placeholder="Óptica del Centro"
+          />
+        </label>
+        <label class="campo">
+          <span class="campo__etiqueta">Documento (opcional)</span>
+          <input type="text" formControlName="documentoIdentidad" />
+        </label>
+        <label class="campo">
+          <span class="campo__etiqueta">Teléfono (opcional)</span>
+          <input type="text" formControlName="telefono" />
+        </label>
+      } @else {
+        <label class="campo">
+          <span class="campo__etiqueta">A quién se le presta</span>
+          <select formControlName="terceroId">
+            <option value="">Elige un tercero…</option>
+            @for (tercero of terceros(); track tercero.id) {
+              <option [value]="tercero.id">{{ tercero.nombre }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <button
+        type="button"
+        class="enlace-sutil"
+        (click)="alternarTerceroNuevo()"
+      >
+        {{ terceroNuevo() ? "Elegir uno de la lista" : "O crear uno nuevo" }}
+      </button>
+
+      <div class="campo">
+        <span class="campo__etiqueta">Producto</span>
+        @if (formulario.getRawValue().skuId) {
+          <p class="cifra">{{ formulario.getRawValue().sku }}</p>
+        }
+        <input
+          type="search"
+          [formControl]="busqueda"
+          placeholder="Buscar por nombre, SKU o código de barras"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        @if (resultados().length > 0) {
+          <ul class="resultados">
+            @for (sku of resultados(); track sku.id) {
+              <li>
+                <button type="button" (click)="elegirSku(sku)">
+                  <span class="cifra">{{ sku.sku }}</span>
+                  <span class="resultados__producto">
+                    {{ sku.producto }}
+                    @if (sku.variante) {
+                      · {{ sku.variante }}
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Cantidad</span>
+        <input type="number" formControlName="cantidad" min="1" step="1" />
+      </label>
+
+      <button type="submit" class="boton" [disabled]="guardando()">
+        {{ guardando() ? "Registrando…" : "Prestar" }}
+      </button>
+    </form>
+  }
+
+  <button
+    type="button"
+    class="enlace-sutil prestamos__filtro"
+    (click)="alternarCerrados()"
+  >
+    {{
+      soloPendientes() ? "Ver también los cerrados" : "Ver solo los pendientes"
+    }}
+  </button>
+
+  @if (cargando()) {
+    <p class="prestamos__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>
+        @if (soloPendientes()) {
+          No hay nada prestado ahora mismo.
+        } @else {
+          Todavía no se registró ningún préstamo.
+        }
+      </p>
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">A quién</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Producto</th>
+            <th scope="col">Prestado</th>
+            <th scope="col">Pendiente</th>
+            <th scope="col">Días</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (prestamo of lista(); track prestamo.id) {
+            <tr [class.fila--inactiva]="prestamo.pendiente === 0">
+              <td>
+                <a [routerLink]="['/terceros', prestamo.terceroId]">{{
+                  prestamo.tercero
+                }}</a>
+              </td>
+              <td class="cifra">{{ prestamo.sku }}</td>
+              <td>
+                {{ prestamo.producto }}
+                @if (prestamo.variante) {
+                  <span class="prestamos__variante">
+                    · {{ prestamo.variante }}</span
+                  >
+                }
+              </td>
+              <td class="cifra">{{ prestamo.cantidad }}</td>
+              <td class="cifra" [class.cifra--cargo]="prestamo.pendiente > 0">
+                {{ prestamo.pendiente }}
+              </td>
+              <td class="cifra">{{ prestamo.diasTranscurridos }}</td>
+              <td class="acciones">
+                @if (esOperador() && prestamo.pendiente > 0) {
+                  <button
+                    type="button"
+                    class="enlace-sutil"
+                    (click)="abrirCierre(prestamo)"
+                  >
+                    {{ cerrando() === prestamo.id ? "Cancelar" : "Cerrar" }}
+                  </button>
+                }
+              </td>
+            </tr>
+
+            @if (prestamo.cierres.length > 0) {
+              <tr>
+                <td colspan="7" class="celda-form">
+                  <ul class="cierres">
+                    @for (c of prestamo.cierres; track c.id) {
+                      <li>
+                        <span class="cifra">{{ c.cantidad }}</span>
+                        · {{ nombreDeCierre(c.tipoCierre) }}
+                        @if (c.destino) {
+                          <span class="prestamos__variante">
+                            ({{ nombreDeDestino(c.destino) }})</span
+                          >
+                        }
+                        @if (c.skuRecibido) {
+                          <span class="prestamos__variante">
+                            · recibido
+                            <span class="cifra">{{ c.skuRecibido }}</span></span
+                          >
+                        }
+                        @if (c.montoPagado !== null) {
+                          <span class="prestamos__variante">
+                            ·
+                            <span class="cifra">{{ c.montoPagado }}</span></span
+                          >
+                        }
+                      </li>
+                    }
+                  </ul>
+                </td>
+              </tr>
+            }
+
+            @if (cerrando() === prestamo.id) {
+              <tr>
+                <td colspan="7" class="celda-form">
+                  <form
+                    class="ficha-form"
+                    [formGroup]="cierre"
+                    (ngSubmit)="cerrar(prestamo)"
+                    novalidate
+                  >
+                    <label class="campo">
+                      <span class="campo__etiqueta">Cómo se cierra</span>
+                      <select formControlName="tipoCierre">
+                        <option value="DEVOLUCION_MISMO">
+                          Devolvió el mismo producto
+                        </option>
+                        <option value="ENTREGA_OTRO">
+                          Entregó otro producto a cambio
+                        </option>
+                        <option value="PAGO_EFECTIVO">Pagó en efectivo</option>
+                      </select>
+                    </label>
+
+                    <label class="campo">
+                      <span class="campo__etiqueta">Cantidad</span>
+                      <input
+                        type="number"
+                        formControlName="cantidad"
+                        min="1"
+                        step="1"
+                      />
+                      <span class="campo__ayuda"
+                        >Pendientes: {{ prestamo.pendiente }}.</span
+                      >
+                    </label>
+
+                    @if (
+                      cierre.getRawValue().tipoCierre === "DEVOLUCION_MISMO"
+                    ) {
+                      <label class="campo">
+                        <span class="campo__etiqueta">Vuelve como</span>
+                        <select formControlName="destino">
+                          <option value="VENDIBLE">Vendible</option>
+                          <option value="MERMA">Merma</option>
+                        </select>
+                      </label>
+                    }
+
+                    @if (cierre.getRawValue().tipoCierre === "ENTREGA_OTRO") {
+                      <div class="campo">
+                        <span class="campo__etiqueta">Producto recibido</span>
+                        @if (cierre.getRawValue().skuRecibidoId) {
+                          <p class="cifra">
+                            {{ cierre.getRawValue().skuRecibido }}
+                          </p>
+                        }
+                        <input
+                          type="search"
+                          [formControl]="busquedaRecibido"
+                          placeholder="Buscar el SKU recibido"
+                          autocomplete="off"
+                        />
+                        @if (resultadosRecibido().length > 0) {
+                          <ul class="resultados">
+                            @for (sku of resultadosRecibido(); track sku.id) {
+                              <li>
+                                <button
+                                  type="button"
+                                  (click)="elegirRecibido(sku)"
+                                >
+                                  <span class="cifra">{{ sku.sku }}</span>
+                                  <span class="resultados__producto">{{
+                                    sku.producto
+                                  }}</span>
+                                </button>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+
+                      <label class="campo">
+                        <span class="campo__etiqueta"
+                          >Costo de lo recibido</span
+                        >
+                        <input
+                          type="number"
+                          formControlName="costoRecibido"
+                          min="0"
+                          step="0.01"
+                        />
+                      </label>
+                    }
+
+                    @if (cierre.getRawValue().tipoCierre === "PAGO_EFECTIVO") {
+                      <label class="campo">
+                        <span class="campo__etiqueta">Monto cobrado</span>
+                        <input
+                          type="number"
+                          formControlName="montoPagado"
+                          min="0"
+                          step="0.01"
+                        />
+                      </label>
+                      <p class="campo__ayuda prestamos__nota">
+                        La mercadería no vuelve. Queda registrada como venta
+                        presencial: el movimiento del préstamo no se edita, se
+                        escribe la corrección.
+                      </p>
+                    }
+
+                    <button
+                      type="submit"
+                      class="boton"
+                      [disabled]="guardando()"
+                    >
+                      {{ guardando() ? "Cerrando…" : "Registrar cierre" }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
