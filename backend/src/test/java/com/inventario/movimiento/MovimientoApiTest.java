@@ -84,10 +84,12 @@ class MovimientoApiTest {
         return (MockHttpSession) login.getRequest().getSession(false);
     }
 
+    /** US-10: a count that brings units in has to say what they cost. */
     private MvcResult contar(MockHttpSession sesion, Sku sku, int cantidad, String cuerpoExtra) throws Exception {
+        String costo = cantidad > 0 ? ",\"costoUnitario\":100.00" : "";
         String cuerpo = cuerpoExtra == null
-                ? "{\"cantidad\":%d}".formatted(cantidad)
-                : "{\"cantidad\":%d,%s}".formatted(cantidad, cuerpoExtra);
+                ? "{\"cantidad\":%d%s}".formatted(cantidad, costo)
+                : "{\"cantidad\":%d%s,%s}".formatted(cantidad, costo, cuerpoExtra);
         return mockMvc.perform(post("/api/skus/" + sku.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion)
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
@@ -110,7 +112,7 @@ class MovimientoApiTest {
     void registraInventarioInicial() throws Exception {
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion("operador"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":12}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":12,\"costoUnitario\":100.00}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tipo").value("INVENTARIO_INICIAL"))
                 .andExpect(jsonPath("$.cantidad").value(12))
@@ -225,7 +227,7 @@ class MovimientoApiTest {
 
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/inventario-inicial")
                         .with(csrf()).session(consultor)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":12}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":12,\"costoUnitario\":100.00}"))
                 .andExpect(status().isForbidden());
 
         assertThat(movimientoRepository.count()).isZero();
@@ -370,7 +372,7 @@ class MovimientoApiTest {
 
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":9}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":9,\"costoUnitario\":100.00}"))
                 .andExpect(status().isCreated());
 
         assertThat(stockDe(negro)).isEqualTo(9);
@@ -391,7 +393,7 @@ class MovimientoApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Error\"}"));
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":9}"));
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":9,\"costoUnitario\":100.00}"));
 
         // 12 - 12 + 9
         mockMvc.perform(get("/api/productos/" + producto.getId() + "/detalle").session(sesion))

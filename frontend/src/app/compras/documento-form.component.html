@@ -117,9 +117,25 @@
                 >
                   {{ buscandoEn() === $index ? "Cerrar" : "Buscar SKU" }}
                 </button>
+                <!-- US-13: con el código escrito, guardar el borrador lo resuelve. -->
+                <span class="campo__ayuda">
+                  O escribe el código del proveedor y guarda: si ya se usó
+                  antes, el SKU se asigna solo.
+                </span>
               }
             }
           </div>
+
+          <label class="campo campo--codigo">
+            <span class="campo__etiqueta">Código del proveedor</span>
+            <input
+              type="text"
+              formControlName="codigoProveedor"
+              placeholder="AV-100"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
 
           <label class="campo">
             <span class="campo__etiqueta">Cantidad</span>
@@ -213,6 +229,16 @@
         </button>
 
         @if (editando()) {
+          <!-- US-12: recién aquí la mercadería entra al inventario. -->
+          <button
+            type="button"
+            class="boton boton--confirmar"
+            [disabled]="confirmando() || guardando() || lineasSinSku() > 0"
+            (click)="confirmar()"
+          >
+            {{ confirmando() ? "Confirmando…" : "Confirmar ingreso" }}
+          </button>
+
           <button
             type="button"
             class="boton boton--peligro"
@@ -223,8 +249,82 @@
           </button>
         }
       </div>
+
+      @if (editando() && lineasSinSku() > 0) {
+        <p class="campo__ayuda">
+          No se puede confirmar mientras haya líneas sin SKU: sin él no se sabe
+          a qué producto entra la mercadería.
+        </p>
+      }
     }
   </form>
+
+  @if (editando() && existente()!.estado === "CONFIRMADO" && esOperador()) {
+    <!-- US-12: un documento confirmado no se edita, solo se anula. -->
+    <section class="anulacion">
+      <h3>Anular el ingreso</h3>
+      <p class="campo__ayuda">
+        Las entradas no se borran. Anular inserta el movimiento inverso de cada
+        línea, y el stock vuelve a lo que era.
+      </p>
+      <label class="campo">
+        <span class="campo__etiqueta">Motivo</span>
+        <input
+          type="text"
+          [formControl]="motivoAnulacion"
+          placeholder="La mercadería volvió al proveedor"
+        />
+      </label>
+      <button
+        type="button"
+        class="boton boton--peligro"
+        [disabled]="anulando()"
+        (click)="anular()"
+      >
+        {{ anulando() ? "Anulando…" : "Anular el documento" }}
+      </button>
+    </section>
+  }
+
+  @if (publicacion().length > 0) {
+    <!-- Reglas 4 y 5. El envío a los canales es US-21 y todavía no existe. -->
+    <section class="publicacion">
+      <h3>Publicación por enviar</h3>
+      <p class="campo__ayuda">
+        El valor calculado cambió en {{ publicacion().length }}
+        {{ publicacion().length === 1 ? "canal" : "canales" }}. El envío
+        automático todavía no está implementado.
+      </p>
+      <div class="tabla-scroll">
+        <table class="libro-tabla">
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col">Canal</th>
+              <th scope="col">Stock</th>
+              <th scope="col">Reserva</th>
+              <th scope="col">Tope</th>
+              <th scope="col">Enviado</th>
+              <th scope="col">Por enviar</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cambio of publicacion(); track cambio.skuId + cambio.canal) {
+              <tr>
+                <td class="cifra">{{ cambio.sku }}</td>
+                <td>{{ cambio.canal }}</td>
+                <td class="cifra">{{ cambio.stock }}</td>
+                <td class="cifra">{{ cambio.reserva }}</td>
+                <td class="cifra">{{ cambio.tope ?? "sin tope" }}</td>
+                <td class="cifra">{{ cambio.cantidadEnviada ?? "nunca" }}</td>
+                <td class="cifra">{{ cambio.cantidadCalculada }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 
   @if (editando()) {
     <section class="adjunto">

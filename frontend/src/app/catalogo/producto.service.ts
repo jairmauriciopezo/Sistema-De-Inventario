@@ -38,10 +38,14 @@ export class ProductoService {
   registrarInventarioInicial(
     skuId: string,
     cantidad: number,
+    costoUnitario: number | null,
     ocurridoEn: string | null,
   ): Observable<Movimiento> {
     return this.http.post<Movimiento>(`/api/skus/${skuId}/inventario-inicial`, {
       cantidad,
+      // US-10: lo que entra tiene que decir cuánto costó. Un estante contado
+      // vacío no tiene nada que valorizar.
+      costoUnitario,
       ocurridoEn,
     });
   }
@@ -50,16 +54,27 @@ export class ProductoService {
    * US-08: se manda lo contado, nunca la diferencia. El backend la calcula
    * contra el stock del momento, que pudo cambiar mientras se contaba.
    */
-  ajustarPorConteo(skuId: string, cantidadContada: number, motivo: string): Observable<ResultadoAjuste> {
+  ajustarPorConteo(
+    skuId: string,
+    cantidadContada: number,
+    motivo: string,
+    costoUnitario: number | null,
+  ): Observable<ResultadoAjuste> {
     return this.http.post<ResultadoAjuste>(`/api/skus/${skuId}/ajuste-conteo`, {
       cantidadContada,
       motivo,
+      // US-10: solo hace falta si sobra mercadería, y eso lo decide el backend
+      // contra el stock del momento. Se manda siempre que la pantalla lo tenga.
+      costoUnitario,
     });
   }
 
   /** US-07: el movimiento inverso enlazado al original. Nunca borra. */
   anular(movimientoId: string, motivo: string): Observable<Movimiento> {
-    return this.http.post<Movimiento>(`/api/movimientos/${movimientoId}/anular`, { motivo });
+    return this.http.post<Movimiento>(
+      `/api/movimientos/${movimientoId}/anular`,
+      { motivo },
+    );
   }
 
   /** US-09: cuántos SKUs ya se contaron y cuántos siguen pendientes. */

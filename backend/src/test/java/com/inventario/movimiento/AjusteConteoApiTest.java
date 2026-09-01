@@ -81,15 +81,25 @@ class AjusteConteoApiTest {
         mockMvc.perform(post("/api/skus/" + sku.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"cantidad\":%d}".formatted(cantidad)))
+                        .content("{\"cantidad\":%d,\"costoUnitario\":100.00}".formatted(cantidad)))
                 .andExpect(status().isCreated());
     }
 
+    /**
+     * US-10: the cost travels because the screen cannot know whether the count
+     * will turn out to be a surplus. The service only demands it when it is.
+     */
     private MvcResult ajustar(MockHttpSession sesion, Sku sku, int contada, String motivo) throws Exception {
+        return ajustar(sesion, sku, contada, motivo, ",\"costoUnitario\":100.00");
+    }
+
+    private MvcResult ajustar(MockHttpSession sesion, Sku sku, int contada, String motivo,
+                              String cuerpoExtra) throws Exception {
         return mockMvc.perform(post("/api/skus/" + sku.getId() + "/ajuste-conteo")
                         .with(csrf()).session(sesion)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"cantidadContada\":%d,\"motivo\":\"%s\"}".formatted(contada, motivo)))
+                        .content("{\"cantidadContada\":%d,\"motivo\":\"%s\"%s}"
+                                .formatted(contada, motivo, cuerpoExtra)))
                 .andReturn();
     }
 
@@ -144,7 +154,7 @@ class AjusteConteoApiTest {
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/ajuste-conteo")
                         .with(csrf()).session(sesion)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"cantidadContada\":4,\"motivo\":\"Conteo de vitrina\"}"))
+                        .content("{\"cantidadContada\":4,\"motivo\":\"Conteo de vitrina\",\"costoUnitario\":100.00}"))
                 .andExpect(jsonPath("$.stockAnterior").value(0))
                 .andExpect(jsonPath("$.diferencia").value(4));
 
@@ -277,7 +287,8 @@ class AjusteConteoApiTest {
         // El SKU sigue pendiente de inventario inicial: son cosas distintas.
         mockMvc.perform(post("/api/skus/" + negro.getId() + "/inventario-inicial")
                         .with(csrf()).session(sesion)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":12}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cantidad\":12,\"costoUnitario\":100.00}"))
                 .andExpect(status().isCreated());
 
         assertThat(stockDe(negro)).isEqualTo(16);

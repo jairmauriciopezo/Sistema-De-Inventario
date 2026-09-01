@@ -13,10 +13,12 @@
   @if (producto(); as p) {
     <header class="ficha__cabecera">
       <div>
-        <p class="eyebrow">Producto <span class="cifra">{{ p.codigo }}</span></p>
+        <p class="eyebrow">
+          Producto <span class="cifra">{{ p.codigo }}</span>
+        </p>
         <h2>{{ p.nombre }}</h2>
         <p class="ficha__marca">
-          {{ p.marca ?? 'Sin marca' }}
+          {{ p.marca ?? "Sin marca" }}
           @if (!p.activo) {
             <span class="estado estado--inactivo">· Desactivado</span>
           }
@@ -26,7 +28,9 @@
       <div class="ficha__acciones">
         <a class="boton boton--sutil" routerLink="/catalogo">Volver</a>
         @if (esOperador()) {
-          <a class="boton" [routerLink]="['/catalogo', p.id, 'editar']">Editar</a>
+          <a class="boton" [routerLink]="['/catalogo', p.id, 'editar']"
+            >Editar</a
+          >
         }
       </div>
     </header>
@@ -64,7 +68,9 @@
                 {{ etiqueta(sku) }}
                 @if (sku.contado) {
                   <!-- Un hecho del SKU, no una acción: va con sus datos. -->
-                  <span class="marca-contado">· Inventario inicial registrado</span>
+                  <span class="marca-contado"
+                    >· Inventario inicial registrado</span
+                  >
                 }
               </p>
             </div>
@@ -76,13 +82,13 @@
               </div>
               <div>
                 <dt>UPC</dt>
-                <dd class="cifra">{{ sku.upc ?? '—' }}</dd>
+                <dd class="cifra">{{ sku.upc ?? "—" }}</dd>
               </div>
               <div>
                 <dt>Costo promedio</dt>
                 <dd class="cifra">
                   @if (sku.costoPromedio !== null) {
-                    {{ sku.costoPromedio | number: '1.2-2' }}
+                    {{ sku.costoPromedio | number: "1.2-2" }}
                   } @else {
                     —
                   }
@@ -93,96 +99,178 @@
 
           <div class="tabla-scroll">
             <table class="libro-tabla canales">
-            <thead>
-              <tr>
-                <th scope="col">Canal</th>
-                <th scope="col">Precio</th>
-                <th scope="col">Código externo</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (canal of sku.canales; track canal.canal) {
+              <thead>
                 <tr>
-                  <td>{{ canal.nombre }}</td>
-                  <td class="cifra">
-                    @if (canal.precio !== null) {
-                      {{ canal.precio | number: '1.2-2' }}
-                    } @else {
-                      <span class="pendiente">Sin precio</span>
-                    }
-                  </td>
-                  <td class="cifra">
-                    @if (canal.skuExterno) {
-                      {{ canal.skuExterno }}
-                    } @else {
-                      <span class="pendiente">Sin asignar</span>
-                    }
-                  </td>
+                  <th scope="col">Canal</th>
+                  <th scope="col">Precio</th>
+                  <th scope="col">Código externo</th>
                 </tr>
-              }
-            </tbody>
+              </thead>
+              <tbody>
+                @for (canal of sku.canales; track canal.canal) {
+                  <tr>
+                    <td>{{ canal.nombre }}</td>
+                    <td class="cifra">
+                      @if (canal.precio !== null) {
+                        {{ canal.precio | number: "1.2-2" }}
+                      } @else {
+                        <span class="pendiente">Sin precio</span>
+                      }
+                    </td>
+                    <td class="cifra">
+                      @if (canal.skuExterno) {
+                        {{ canal.skuExterno }}
+                      } @else {
+                        <span class="pendiente">Sin asignar</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
             </table>
           </div>
 
           <div class="sku__acciones">
-            <button type="button" class="boton boton--sutil" (click)="alternarHistorial(sku)">
-              {{ skuAbierto() === sku.id ? 'Ocultar historial' : 'Ver historial' }}
+            <button
+              type="button"
+              class="boton boton--sutil"
+              (click)="alternarHistorial(sku)"
+            >
+              {{
+                skuAbierto() === sku.id ? "Ocultar historial" : "Ver historial"
+              }}
             </button>
 
             @if (esOperador()) {
               @if (!sku.contado) {
                 <!-- Ofrecerlo con el inventario ya registrado sería ofrecer algo
                      que el backend va a rechazar: primero hay que anularlo. -->
-                <button type="button" class="boton boton--sutil" (click)="abrirConteo(sku)">
-                  {{ contando() === sku.id ? 'Cancelar' : 'Registrar inventario inicial' }}
+                <button
+                  type="button"
+                  class="boton boton--sutil"
+                  (click)="abrirConteo(sku)"
+                >
+                  {{
+                    contando() === sku.id
+                      ? "Cancelar"
+                      : "Registrar inventario inicial"
+                  }}
                 </button>
               }
 
-              <button type="button" class="boton boton--sutil" (click)="abrirAjuste(sku)">
-                {{ ajustando() === sku.id ? 'Cancelar' : 'Ajustar por conteo' }}
+              <button
+                type="button"
+                class="boton boton--sutil"
+                (click)="abrirAjuste(sku)"
+              >
+                {{ ajustando() === sku.id ? "Cancelar" : "Ajustar por conteo" }}
               </button>
             }
           </div>
 
           @if (ajustando() === sku.id) {
-            <form class="conteo" [formGroup]="ajuste" (ngSubmit)="registrarAjuste(sku)" novalidate>
+            <form
+              class="conteo"
+              [formGroup]="ajuste"
+              (ngSubmit)="registrarAjuste(sku)"
+              novalidate
+            >
               <label class="campo">
                 <span class="campo__etiqueta">Cantidad contada</span>
-                <input type="number" formControlName="cantidadContada" min="0" step="1" />
+                <input
+                  type="number"
+                  formControlName="cantidadContada"
+                  min="0"
+                  step="1"
+                />
               </label>
+
+              @if (diferenciaPrevista(sku) > 0) {
+                <!-- US-10: solo lo que aparece hay que valorizar; lo que falta
+                     sale al promedio vigente y no se pregunta nada. -->
+                <label class="campo">
+                  <span class="campo__etiqueta"
+                    >Costo unitario de lo que sobra</span
+                  >
+                  <input
+                    type="number"
+                    formControlName="costoUnitario"
+                    min="0"
+                    step="0.01"
+                  />
+                </label>
+              }
 
               <label class="campo campo--ancho">
                 <span class="campo__etiqueta">Motivo</span>
-                <input type="text" formControlName="motivo" placeholder="Conteo semanal de vitrina" />
+                <input
+                  type="text"
+                  formControlName="motivo"
+                  placeholder="Conteo semanal de vitrina"
+                />
               </label>
 
-              <button type="submit" class="boton conteo__accion" [disabled]="guardando()">
-                {{ guardando() ? 'Ajustando…' : 'Registrar ajuste' }}
+              <button
+                type="submit"
+                class="boton conteo__accion"
+                [disabled]="guardando()"
+              >
+                {{ guardando() ? "Ajustando…" : "Registrar ajuste" }}
               </button>
 
               <!-- Vista previa para quien escribe. La diferencia que vale la
                    calcula el backend contra el stock del momento. -->
               <p class="conteo__previa">
-                Registrado: <span class="cifra">{{ sku.stock }}</span>.
+                Registrado: <span class="cifra">{{ sku.stock }}</span
+                >.
                 @if (diferenciaPrevista(sku) === 0) {
                   Coincide, no se generará ningún movimiento.
                 } @else {
-                  Se registrará <span
+                  Se registrará
+                  <span
                     class="cifra"
                     [class.cifra--cargo]="diferenciaPrevista(sku) < 0"
-                  >{{ signo(diferenciaPrevista(sku)) }}</span>.
+                    >{{ signo(diferenciaPrevista(sku)) }}</span
+                  >.
                 }
               </p>
             </form>
           }
 
           @if (contando() === sku.id) {
-            <form class="conteo" [formGroup]="conteo" (ngSubmit)="registrarConteo(sku)" novalidate>
+            <form
+              class="conteo"
+              [formGroup]="conteo"
+              (ngSubmit)="registrarConteo(sku)"
+              novalidate
+            >
               <label class="campo">
                 <span class="campo__etiqueta">Cantidad contada</span>
-                <input type="number" formControlName="cantidad" min="0" step="1" />
-                <span class="campo__ayuda">Un estante vacío se cuenta como cero.</span>
+                <input
+                  type="number"
+                  formControlName="cantidad"
+                  min="0"
+                  step="1"
+                />
+                <span class="campo__ayuda"
+                  >Un estante vacío se cuenta como cero.</span
+                >
               </label>
+
+              @if (conteo.getRawValue().cantidad > 0) {
+                <label class="campo">
+                  <span class="campo__etiqueta">Costo unitario</span>
+                  <input
+                    type="number"
+                    formControlName="costoUnitario"
+                    min="0"
+                    step="0.01"
+                  />
+                  <span class="campo__ayuda"
+                    >Lo que costó cada unidad al comprarla.</span
+                  >
+                </label>
+              }
 
               <label class="campo">
                 <span class="campo__etiqueta">Fecha del conteo</span>
@@ -190,8 +278,12 @@
                 <span class="campo__ayuda">En blanco es hoy.</span>
               </label>
 
-              <button type="submit" class="boton conteo__accion" [disabled]="guardando()">
-                {{ guardando() ? 'Registrando…' : 'Registrar' }}
+              <button
+                type="submit"
+                class="boton conteo__accion"
+                [disabled]="guardando()"
+              >
+                {{ guardando() ? "Registrando…" : "Registrar" }}
               </button>
             </form>
           }
@@ -206,76 +298,114 @@
             } @else {
               <div class="tabla-scroll">
                 <table class="libro-tabla historial">
-                <thead>
-                  <tr>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Origen</th>
-                    <th scope="col">Usuario</th>
-                    <th scope="col" class="derecha">Cantidad</th>
-                    @if (esOperador()) {
-                      <th scope="col"><span class="oculto">Acciones</span></th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (movimiento of historial(); track movimiento.id) {
-                    <tr [class.anulado]="movimiento.anulado">
-                      <td class="cifra">{{ movimiento.ocurridoEn | date: 'dd/MM/yyyy' }}</td>
-                      <td>
-                        {{ nombreDeTipo(movimiento.tipo) }}
-                        @if (movimiento.anulaA) {
-                          <span class="marca">anulación</span>
-                        }
-                        @if (movimiento.anulado) {
-                          <span class="marca">anulado</span>
-                        }
-                        @if (movimiento.motivo) {
-                          <span class="sku__variante">{{ movimiento.motivo }}</span>
-                        }
-                      </td>
-                      <td>{{ movimiento.canalOrigen }}</td>
-                      <td>{{ movimiento.usuario }}</td>
-                      <td class="cifra derecha" [class.cifra--cargo]="movimiento.cantidad < 0">
-                        {{ signo(movimiento.cantidad) }}
-                      </td>
+                  <thead>
+                    <tr>
+                      <th scope="col">Fecha</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Origen</th>
+                      <th scope="col">Usuario</th>
+                      <th scope="col" class="derecha">Cantidad</th>
                       @if (esOperador()) {
-                        <td class="derecha">
-                          @if (puedeAnular(movimiento)) {
-                            <button type="button" class="enlace" (click)="abrirAnulacion(movimiento)">
-                              {{ anulando() === movimiento.id ? 'Cancelar' : 'Anular' }}
-                            </button>
-                          }
-                        </td>
+                        <th scope="col">
+                          <span class="oculto">Acciones</span>
+                        </th>
                       }
                     </tr>
-
-                    @if (anulando() === movimiento.id) {
-                      <tr class="anulacion">
-                        <td [attr.colspan]="esOperador() ? 6 : 5">
-                          <form [formGroup]="anulacion" (ngSubmit)="confirmarAnulacion(movimiento, sku)" novalidate>
-                            <label class="campo">
-                              <span class="campo__etiqueta">Motivo de la anulación</span>
-                              <input type="text" formControlName="motivo" placeholder="Conté el estante equivocado" />
-                              <span class="campo__ayuda">
-                                No se borra nada: se registra el movimiento inverso y los dos quedan en el historial.
-                              </span>
-                            </label>
-                            <button type="submit" class="boton boton--peligro" [disabled]="guardando()">
-                              {{ guardando() ? 'Anulando…' : 'Anular movimiento' }}
-                            </button>
-                          </form>
+                  </thead>
+                  <tbody>
+                    @for (movimiento of historial(); track movimiento.id) {
+                      <tr [class.anulado]="movimiento.anulado">
+                        <td class="cifra">
+                          {{ movimiento.ocurridoEn | date: "dd/MM/yyyy" }}
                         </td>
+                        <td>
+                          {{ nombreDeTipo(movimiento.tipo) }}
+                          @if (movimiento.anulaA) {
+                            <span class="marca">anulación</span>
+                          }
+                          @if (movimiento.anulado) {
+                            <span class="marca">anulado</span>
+                          }
+                          @if (movimiento.motivo) {
+                            <span class="sku__variante">{{
+                              movimiento.motivo
+                            }}</span>
+                          }
+                        </td>
+                        <td>{{ movimiento.canalOrigen }}</td>
+                        <td>{{ movimiento.usuario }}</td>
+                        <td
+                          class="cifra derecha"
+                          [class.cifra--cargo]="movimiento.cantidad < 0"
+                        >
+                          {{ signo(movimiento.cantidad) }}
+                        </td>
+                        @if (esOperador()) {
+                          <td class="derecha">
+                            @if (puedeAnular(movimiento)) {
+                              <button
+                                type="button"
+                                class="enlace"
+                                (click)="abrirAnulacion(movimiento)"
+                              >
+                                {{
+                                  anulando() === movimiento.id
+                                    ? "Cancelar"
+                                    : "Anular"
+                                }}
+                              </button>
+                            }
+                          </td>
+                        }
                       </tr>
+
+                      @if (anulando() === movimiento.id) {
+                        <tr class="anulacion">
+                          <td [attr.colspan]="esOperador() ? 6 : 5">
+                            <form
+                              [formGroup]="anulacion"
+                              (ngSubmit)="confirmarAnulacion(movimiento, sku)"
+                              novalidate
+                            >
+                              <label class="campo">
+                                <span class="campo__etiqueta"
+                                  >Motivo de la anulación</span
+                                >
+                                <input
+                                  type="text"
+                                  formControlName="motivo"
+                                  placeholder="Conté el estante equivocado"
+                                />
+                                <span class="campo__ayuda">
+                                  No se borra nada: se registra el movimiento
+                                  inverso y los dos quedan en el historial.
+                                </span>
+                              </label>
+                              <button
+                                type="submit"
+                                class="boton boton--peligro"
+                                [disabled]="guardando()"
+                              >
+                                {{
+                                  guardando()
+                                    ? "Anulando…"
+                                    : "Anular movimiento"
+                                }}
+                              </button>
+                            </form>
+                          </td>
+                        </tr>
+                      }
                     }
-                  }
-                </tbody>
-                <tfoot>
-                  <tr class="saldo">
-                    <th scope="row" [attr.colspan]="esOperador() ? 5 : 4">Stock</th>
-                    <td class="cifra derecha">{{ sku.stock }}</td>
-                  </tr>
-                </tfoot>
+                  </tbody>
+                  <tfoot>
+                    <tr class="saldo">
+                      <th scope="row" [attr.colspan]="esOperador() ? 5 : 4">
+                        Stock
+                      </th>
+                      <td class="cifra derecha">{{ sku.stock }}</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             }

@@ -1,8 +1,10 @@
 package com.inventario.movimiento.dto;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 /**
@@ -16,6 +18,14 @@ public record RegistrarInventarioInicialRequest(
         // system this SKU is no longer pending.
         @Min(value = 0, message = "La cantidad contada no puede ser negativa")
         Integer cantidad,
+
+        /**
+         * US-10: what those units cost. Required whenever the count brings
+         * units in -- the service refuses without it -- and meaningless on a
+         * counted empty shelf, which is why the annotation cannot be @NotNull.
+         */
+        @DecimalMin(value = "0.00", message = "El costo no puede ser negativo")
+        BigDecimal costoUnitario,
 
         /** Null means now. */
         OffsetDateTime ocurridoEn,

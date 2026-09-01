@@ -20,9 +20,10 @@
 
   --radio: 3px;
 
-  --fuente-texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Tabular figures: in a ledger the digits have to line up in a column. */
-  --fuente-cifra: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --fuente-cifra:
+    ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
 * {
@@ -114,13 +115,25 @@ a:hover {
 
 /* Checkboxes are the one control that ships with its own colour; without this
    the browser blue is the only thing on screen outside the palette. */
-input[type='checkbox'] {
+input[type="checkbox"] {
   accent-color: var(--abono);
 }
 
-.campo input:disabled {
-  background: var(--barra);
-  color: var(--tinta-suave);
+/* Un campo bloqueado tiene que leerse como dato impreso, no como algo que se
+   puede escribir. El verde de la barra lo hacía parecer resaltado, y el select
+   no recibía ningún estilo: en un documento confirmado convivían un campo
+   "apagado" y uno que parecía activo. */
+.campo input:disabled,
+.campo select:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--tinta);
+  padding-left: 0;
+}
+
+/* La flecha del select seguía ofreciendo un desplegable que ya no abre. */
+.campo select:disabled {
+  appearance: none;
 }
 
 .campo__ayuda {

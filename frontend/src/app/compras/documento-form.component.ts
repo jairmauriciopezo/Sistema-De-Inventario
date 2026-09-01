@@ -20,6 +20,7 @@ import {
 import { AuthService } from '../core/auth/auth.service';
 import { ErrorApi } from '../catalogo/producto.model';
 import {
+  CambioDePublicacion,
   Documento,
   GuardarLinea,
   Proveedor,
@@ -60,6 +61,12 @@ export class DocumentoFormComponent implements OnInit, OnDestroy {
   readonly nombreDeEstado = nombreDeEstado;
   readonly nombreDeTipo = nombreDeTipo;
 
+  /** US-12: lo que habría que enviarle a los canales tras el último cambio. */
+  readonly publicacion = signal<CambioDePublicacion[]>([]);
+  readonly confirmando = signal(false);
+  readonly anulando = signal(false);
+  readonly motivoAnulacion = this.fb.nonNullable.control('');
+
   readonly formulario = this.fb.nonNullable.group({
     proveedorId: ['', Validators.required],
     tipoDocumento: ['GUIA', Validators.required],
@@ -81,6 +88,8 @@ export class DocumentoFormComponent implements OnInit, OnDestroy {
       skuId: [''],
       sku: [''],
       producto: [''],
+      // US-13: el código con el que el proveedor llama a este SKU. Escribirlo
+      // en una línea sin SKU es lo que dispara la resolución automática.
       codigoProveedor: [''],
       cantidad: [1, [Validators.required, Validators.min(1)]],
       costoUnitario: [0, [Validators.required, Validators.min(0)]],
@@ -136,6 +145,7 @@ export class DocumentoFormComponent implements OnInit, OnDestroy {
       fechaEmision: documento.fechaEmision,
     });
 
+    this.publicacion.set([]);
     this.lineas.clear();
     for (const linea of documento.lineas) {
       const grupo = this.nuevaLinea();
@@ -262,6 +272,65 @@ export class DocumentoFormComponent implements OnInit, OnDestroy {
         }
       },
       error: (fallo) => this.mostrarFallo(fallo),
+    });
+  }
+
+  /** US-12: recién al confirmar la mercadería entra al inventario. */
+  confirmar(): void {
+    const actual = this.existente();
+    if (!actual || this.confirmando()) {
+      return;
+    }
+    this.confirmando.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+
+    this.compras.confirmar(actual.id).subscribe({
+      next: (resultado) => {
+        this.confirmando.set(false);
+        this.cargar(resultado.documento);
+        this.publicacion.set(resultado.publicacion);
+        this.aviso.set(
+          'Documento confirmado. La mercadería ya está en el inventario.',
+        );
+      },
+      error: (fallo) => {
+        this.confirmando.set(false);
+        this.mostrarFallo(fallo);
+      },
+    });
+  }
+
+  /** US-12: anular genera los movimientos inversos de todas las líneas. */
+  anular(): void {
+    const actual = this.existente();
+    const motivo = this.motivoAnulacion.value.trim();
+    if (!actual || this.anulando()) {
+      return;
+    }
+    if (!motivo) {
+      this.error.set('Escribe el motivo de la anulación.');
+      return;
+    }
+
+    this.anulando.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+
+    this.compras.anularDocumento(actual.id, motivo).subscribe({
+      next: (resultado) => {
+        this.anulando.set(false);
+        this.motivoAnulacion.setValue('');
+        this.cargar(resultado.documento);
+        this.publicacion.set(resultado.publicacion);
+        this.aviso.set(
+          'Documento anulado. Se registraron los movimientos inversos.',
+        );
+      },
+      error: (fallo) => {
+        this.anulando.set(false);
+        this.mostrarFallo(fallo);
+      },
     });
   }
 

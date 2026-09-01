@@ -89,6 +89,16 @@
                       : "Ver documentos"
                   }}
                 </button>
+                <!-- US-13: las equivalencias de códigos de este proveedor. -->
+                <a
+                  class="enlace-sutil"
+                  [routerLink]="[
+                    '/compras/proveedores',
+                    proveedor.id,
+                    'codigos',
+                  ]"
+                  >Códigos</a
+                >
                 @if (esOperador()) {
                   <button
                     type="button"
