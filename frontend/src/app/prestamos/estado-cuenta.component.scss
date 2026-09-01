@@ -1,0 +1,95 @@
+.cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0 auto;
+  max-width: 66rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.cuenta__cabecera {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.cuenta__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.cuenta__cabecera a {
+  text-decoration: none;
+}
+
+.cuenta__dato {
+  color: var(--tinta-suave);
+  margin: 0.125rem 0 0;
+}
+
+/* Lo que el operador viene a ver: cuánto falta y cuánto vale. */
+.totales {
+  border: 1px solid var(--linea);
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  padding: 1.25rem;
+}
+
+.total p {
+  margin: 0;
+}
+
+.total__cifra {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.total__monto {
+  color: var(--tinta-suave);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.estado--pendiente {
+  color: var(--cargo);
+  font-weight: 600;
+}
+
+.estado--parcial {
+  color: var(--tinta-suave);
+  font-weight: 600;
+}
+
+.estado--cerrado {
+  color: var(--abono);
+  font-weight: 600;
+}
+
+.cierres {
+  color: var(--tinta-suave);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cierres li + li {
+  margin-top: 0.25rem;
+}
+
+.vacio {
+  border: 1px dashed var(--linea);
+  padding: 2rem;
+  text-align: center;
+}
+
+@media (max-width: 32rem) {
+  .cuenta__cabecera {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

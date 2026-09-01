@@ -58,6 +58,22 @@ export const routes: Routes = [
           import('./salidas/venta.component').then((m) => m.VentaComponent),
       },
       {
+        // US-17 y US-18: los préstamos pendientes y su cierre.
+        path: 'prestamos',
+        loadComponent: () =>
+          import('./prestamos/prestamos.component').then(
+            (m) => m.PrestamosComponent,
+          ),
+      },
+      {
+        // US-19: el estado de cuenta de un tercero.
+        path: 'terceros/:id',
+        loadComponent: () =>
+          import('./prestamos/estado-cuenta.component').then(
+            (m) => m.EstadoCuentaComponent,
+          ),
+      },
+      {
         // US-15: el reporte de movimientos, filtrable por motivo.
         path: 'movimientos',
         loadComponent: () =>

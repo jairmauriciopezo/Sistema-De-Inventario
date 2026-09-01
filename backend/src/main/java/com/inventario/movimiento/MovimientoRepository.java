@@ -86,6 +86,14 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, UUID> {
             """)
     List<Movimiento> entradasVivasDeDocumento(UUID documentoId);
 
+    /** US-18: la salida con la que se prestó, para saber a qué costo volver. */
+    @Query("""
+            SELECT m FROM Movimiento m
+            WHERE m.prestamo.id = :prestamoId
+              AND m.tipo = com.inventario.movimiento.TipoMovimiento.SALIDA_PRESTAMO
+            """)
+    List<Movimiento> salidaDePrestamo(UUID prestamoId);
+
     /** True once some row points at this one as annulled (US-07). */
     boolean existsByMovimientoAnuladoId(UUID movimientoId);
 

@@ -5,6 +5,8 @@ import com.inventario.catalogo.SkuRepository;
 import com.inventario.common.ConflictoDeCatalogo;
 import com.inventario.common.NoEncontrado;
 import com.inventario.compras.LineaDoc;
+import com.inventario.prestamo.Prestamo;
+import com.inventario.prestamo.PrestamoCierre;
 import com.inventario.catalogo.dto.MovimientoDeReporteResponse;
 import com.inventario.catalogo.dto.MovimientoResponse;
 import com.inventario.movimiento.dto.AjustarPorConteoRequest;
@@ -200,6 +202,94 @@ public class MovimientoService {
                 MovimientoResponse.recienCreado(salida),
                 stockAnterior - peticion.cantidad(),
                 evaluacionPublicacion.evaluar(List.of(skuId)));
+    }
+
+    /**
+     * US-17: la mercadería que sale prestada.
+     *
+     * <p>Pasa por acá y no por {@link #registrarSalida} porque un préstamo
+     * exige su tercero: el movimiento queda enlazado al préstamo, que es lo que
+     * permite cobrarlo y cerrarlo después.
+     */
+    @Transactional
+    public Movimiento registrarSalidaDePrestamo(Prestamo prestamo, Usuario usuario) {
+        Sku sku = skuRepository.bloquearParaConteo(prestamo.getSku().getId())
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+
+        long stockAnterior = stockDe(sku.getId());
+        if (prestamo.getCantidad() > stockAnterior) {
+            throw new ConflictoDeCatalogo("No hay stock suficiente: quedan " + stockAnterior
+                    + " y estás prestando " + prestamo.getCantidad() + ".");
+        }
+
+        Valorizacion valor = valorizar(sku.getId(), -prestamo.getCantidad(), null, false);
+
+        return movimientoRepository.save(Movimiento.builder()
+                .sku(sku)
+                .tipo(TipoMovimiento.SALIDA_PRESTAMO)
+                .cantidad(-prestamo.getCantidad())
+                .costoUnitario(valor.costoUnitario())
+                .costoPromedioResultante(valor.costoPromedio())
+                .canalOrigen(CanalOrigen.INTERNO)
+                .prestamo(prestamo)
+                .usuario(usuario)
+                .ocurridoEn(OffsetDateTime.now())
+                .build());
+    }
+
+    /**
+     * US-18: mercadería que vuelve al inventario por un cierre de préstamo.
+     *
+     * <p>El costo viene dado por quien llama: lo devuelto vuelve al costo con
+     * el que salió, y lo entregado a cambio entra con el suyo.
+     */
+    @Transactional
+    public Movimiento registrarEntradaDePrestamo(PrestamoCierre cierre, Sku sku, int cantidad,
+                                                 BigDecimal costo, Usuario usuario) {
+        Sku bloqueado = skuRepository.bloquearParaConteo(sku.getId())
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+
+        Valorizacion valor = valorizar(bloqueado.getId(), cantidad, costo, true);
+
+        return movimientoRepository.save(Movimiento.builder()
+                .sku(bloqueado)
+                .tipo(TipoMovimiento.ENTRADA_DEVOLUCION_PRESTAMO)
+                .cantidad(cantidad)
+                .costoUnitario(valor.costoUnitario())
+                .costoPromedioResultante(valor.costoPromedio())
+                .canalOrigen(CanalOrigen.INTERNO)
+                .prestamoCierre(cierre)
+                .usuario(usuario)
+                .ocurridoEn(OffsetDateTime.now())
+                .build());
+    }
+
+    /**
+     * US-18: una salida enlazada a un cierre de préstamo.
+     *
+     * <p>La usan dos ramas. La devolución que vuelve como merma entra y sale,
+     * para que la merma quede visible al filtrar por motivo. El pago en
+     * efectivo entra y se vende: la regla 2 no deja reclasificar el movimiento
+     * original, así que la reclasificación se escribe, no se edita.
+     */
+    @Transactional
+    public Movimiento registrarSalidaDeCierre(PrestamoCierre cierre, Sku sku, int cantidad,
+                                              TipoMovimiento tipo, Usuario usuario) {
+        Valorizacion valor = valorizar(sku.getId(), -cantidad, null, false);
+
+        return movimientoRepository.save(Movimiento.builder()
+                .sku(sku)
+                .tipo(tipo)
+                .cantidad(-cantidad)
+                .costoUnitario(valor.costoUnitario())
+                .costoPromedioResultante(valor.costoPromedio())
+                .canalOrigen(tipo == TipoMovimiento.SALIDA_VENTA_PRESENCIAL
+                        ? CanalOrigen.PRESENCIAL
+                        : CanalOrigen.INTERNO)
+                .prestamoCierre(cierre)
+                .usuario(usuario)
+                .ocurridoEn(OffsetDateTime.now())
+                .build());
     }
 
     /**
