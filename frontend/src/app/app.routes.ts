@@ -4,63 +4,88 @@ import { sesionGuard } from './core/auth/auth.guard';
 export const routes: Routes = [
   {
     path: 'entrar',
-    loadComponent: () => import('./login/login.component').then((m) => m.LoginComponent),
+    loadComponent: () =>
+      import('./login/login.component').then((m) => m.LoginComponent),
   },
   {
     path: '',
     canActivate: [sesionGuard],
-    loadComponent: () => import('./panel/panel.component').then((m) => m.PanelComponent),
+    loadComponent: () =>
+      import('./panel/panel.component').then((m) => m.PanelComponent),
     children: [
       {
         path: 'catalogo',
         loadComponent: () =>
-          import('./catalogo/producto-lista.component').then((m) => m.ProductoListaComponent),
+          import('./catalogo/producto-lista.component').then(
+            (m) => m.ProductoListaComponent,
+          ),
       },
       {
         path: 'catalogo/nuevo',
         loadComponent: () =>
-          import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
+          import('./catalogo/producto-form.component').then(
+            (m) => m.ProductoFormComponent,
+          ),
       },
       {
         // Antes de catalogo/:id a proposito: una ruta con parametro se traga
         // cualquier segmento, y /catalogo/cargar acabaria pidiendo la ficha de
         // un producto llamado "cargar".
         path: 'catalogo/cargar',
-        loadComponent: () => import('./carga/carga.component').then((m) => m.CargaComponent),
+        loadComponent: () =>
+          import('./carga/carga.component').then((m) => m.CargaComponent),
       },
       {
         // US-04: la ficha es lo que se ve al abrir un producto; editarlo es un
         // paso aparte, como separan las historias.
         path: 'catalogo/:id',
         loadComponent: () =>
-          import('./catalogo/producto-ficha.component').then((m) => m.ProductoFichaComponent),
+          import('./catalogo/producto-ficha.component').then(
+            (m) => m.ProductoFichaComponent,
+          ),
       },
       {
         path: 'catalogo/:id/editar',
         loadComponent: () =>
-          import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
+          import('./catalogo/producto-form.component').then(
+            (m) => m.ProductoFormComponent,
+          ),
+      },
+      {
+        // US-13: la ruta más específica primero, como el resto de este archivo.
+        path: 'compras/proveedores/:id/codigos',
+        loadComponent: () =>
+          import('./compras/codigos.component').then((m) => m.CodigosComponent),
       },
       {
         path: 'compras/proveedores',
         loadComponent: () =>
-          import('./compras/proveedores.component').then((m) => m.ProveedoresComponent),
+          import('./compras/proveedores.component').then(
+            (m) => m.ProveedoresComponent,
+          ),
       },
       {
         // Antes de :id, como catalogo/cargar: una ruta con parametro se traga
         // cualquier segmento.
         path: 'compras/documentos/nuevo',
         loadComponent: () =>
-          import('./compras/documento-form.component').then((m) => m.DocumentoFormComponent),
+          import('./compras/documento-form.component').then(
+            (m) => m.DocumentoFormComponent,
+          ),
       },
       {
         path: 'compras/documentos/:id',
         loadComponent: () =>
-          import('./compras/documento-form.component').then((m) => m.DocumentoFormComponent),
+          import('./compras/documento-form.component').then(
+            (m) => m.DocumentoFormComponent,
+          ),
       },
       {
         path: 'compras/documentos',
         loadComponent: () =>
-          import('./compras/documentos.component').then((m) => m.DocumentosComponent),
+          import('./compras/documentos.component').then(
+            (m) => m.DocumentosComponent,
+          ),
       },
       { path: '', pathMatch: 'full', redirectTo: 'catalogo' },
     ],

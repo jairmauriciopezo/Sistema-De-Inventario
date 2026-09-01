@@ -5,7 +5,9 @@ import {
   Documento,
   GuardarDocumento,
   GuardarProveedor,
+  Mapeo,
   Proveedor,
+  ResultadoConfirmacion,
   SkuBusqueda,
 } from './compras.model';
 
@@ -75,6 +77,50 @@ export class ComprasService {
     const datos = new FormData();
     datos.append('archivo', archivo);
     return this.http.post<Documento>(`/api/documentos/${id}/archivo`, datos);
+  }
+
+  // --- US-12: confirmar y anular ---
+
+  /** US-12: recién aquí la mercadería entra al inventario. */
+  confirmar(id: string): Observable<ResultadoConfirmacion> {
+    return this.http.post<ResultadoConfirmacion>(
+      `/api/documentos/${id}/confirmar`,
+      {},
+    );
+  }
+
+  anularDocumento(
+    id: string,
+    motivo: string,
+  ): Observable<ResultadoConfirmacion> {
+    return this.http.post<ResultadoConfirmacion>(
+      `/api/documentos/${id}/anular`,
+      { motivo },
+    );
+  }
+
+  // --- US-13: memoria de códigos de proveedor ---
+
+  codigosDe(proveedorId: string): Observable<Mapeo[]> {
+    return this.http.get<Mapeo[]>(`/api/proveedores/${proveedorId}/codigos`);
+  }
+
+  /** US-13: la corrección reemplaza la relación anterior. */
+  guardarCodigo(
+    proveedorId: string,
+    codigoProveedor: string,
+    skuId: string,
+  ): Observable<Mapeo> {
+    return this.http.put<Mapeo>(`/api/proveedores/${proveedorId}/codigos`, {
+      codigoProveedor,
+      skuId,
+    });
+  }
+
+  eliminarCodigo(proveedorId: string, mapeoId: string): Observable<void> {
+    return this.http.delete<void>(
+      `/api/proveedores/${proveedorId}/codigos/${mapeoId}`,
+    );
   }
 
   buscarSkus(texto: string): Observable<SkuBusqueda[]> {

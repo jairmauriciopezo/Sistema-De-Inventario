@@ -4,7 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
-import { ErrorApi, Movimiento, ProductoDetalle, SkuDetalle } from './producto.model';
+import {
+  ErrorApi,
+  Movimiento,
+  ProductoDetalle,
+  SkuDetalle,
+} from './producto.model';
 import { ProductoService } from './producto.service';
 
 /** US-04: la ficha de un producto. Solo lectura. */
@@ -35,6 +40,9 @@ export class ProductoFichaComponent implements OnInit {
   readonly contando = signal<string | null>(null);
   readonly conteo = this.fb.nonNullable.group({
     cantidad: [0, [Validators.required, Validators.min(0)]],
+    // US-10: obligatorio en cuanto la cantidad sea mayor que cero; el
+    // validador vive en exigeCosto() porque depende de la cantidad.
+    costoUnitario: [null as number | null],
     ocurridoEn: [''],
   });
 
@@ -43,6 +51,7 @@ export class ProductoFichaComponent implements OnInit {
   readonly ajuste = this.fb.nonNullable.group({
     cantidadContada: [0, [Validators.required, Validators.min(0)]],
     motivo: ['', Validators.required],
+    costoUnitario: [null as number | null],
   });
 
   /** US-07: qué movimiento se está anulando. */
@@ -106,7 +115,7 @@ export class ProductoFichaComponent implements OnInit {
     this.anulando.set(null);
     this.error.set(null);
     this.aviso.set(null);
-    this.conteo.reset({ cantidad: 0, ocurridoEn: '' });
+    this.conteo.reset({ cantidad: 0, costoUnitario: null, ocurridoEn: '' });
   }
 
   registrarConteo(sku: SkuDetalle): void {
@@ -115,13 +124,24 @@ export class ProductoFichaComponent implements OnInit {
       return;
     }
 
-    const { cantidad, ocurridoEn } = this.conteo.getRawValue();
+    const { cantidad, costoUnitario, ocurridoEn } = this.conteo.getRawValue();
+    if (cantidad > 0 && (costoUnitario === null || costoUnitario < 0)) {
+      // US-10: sin esto el backend responde 409 y el operador pierde el conteo.
+      this.error.set('Indica el costo unitario de lo que contaste.');
+      return;
+    }
+
     this.guardando.set(true);
     this.error.set(null);
 
     this.productos
       // Una fecha en blanco es «ahora»; el backend decide, no el navegador.
-      .registrarInventarioInicial(sku.id, cantidad, ocurridoEn ? `${ocurridoEn}T12:00:00Z` : null)
+      .registrarInventarioInicial(
+        sku.id,
+        cantidad,
+        cantidad > 0 ? costoUnitario : null,
+        ocurridoEn ? `${ocurridoEn}T12:00:00Z` : null,
+      )
       .subscribe({
         next: () => {
           this.contando.set(null);
@@ -141,7 +161,11 @@ export class ProductoFichaComponent implements OnInit {
     this.anulando.set(null);
     this.error.set(null);
     this.aviso.set(null);
-    this.ajuste.reset({ cantidadContada: sku.stock, motivo: '' });
+    this.ajuste.reset({
+      cantidadContada: sku.stock,
+      motivo: '',
+      costoUnitario: null,
+    });
   }
 
   /**
@@ -158,23 +182,38 @@ export class ProductoFichaComponent implements OnInit {
       return;
     }
 
-    const { cantidadContada, motivo } = this.ajuste.getRawValue();
+    const { cantidadContada, motivo, costoUnitario } =
+      this.ajuste.getRawValue();
+    // US-10: solo se pide cuando el conteo encuentra de más. La pantalla ya
+    // conoce el stock registrado, así que lo sabe antes de mandar.
+    if (
+      this.diferenciaPrevista(sku) > 0 &&
+      (costoUnitario === null || costoUnitario < 0)
+    ) {
+      this.error.set(
+        'Contaste más de lo registrado. Indica el costo unitario de lo que sobra.',
+      );
+      return;
+    }
+
     this.guardando.set(true);
     this.error.set(null);
 
-    this.productos.ajustarPorConteo(sku.id, cantidadContada, motivo).subscribe({
-      next: (resultado) => {
-        this.ajustando.set(null);
-        this.guardando.set(false);
-        this.aviso.set(
-          resultado.movimiento
-            ? `Ajuste registrado: ${this.signo(resultado.diferencia)} unidades.`
-            : 'Lo contado coincide con lo registrado. No se generó ningún movimiento.',
-        );
-        this.recargar(sku.id);
-      },
-      error: (fallo) => this.mostrarFallo(fallo),
-    });
+    this.productos
+      .ajustarPorConteo(sku.id, cantidadContada, motivo, costoUnitario)
+      .subscribe({
+        next: (resultado) => {
+          this.ajustando.set(null);
+          this.guardando.set(false);
+          this.aviso.set(
+            resultado.movimiento
+              ? `Ajuste registrado: ${this.signo(resultado.diferencia)} unidades.`
+              : 'Lo contado coincide con lo registrado. No se generó ningún movimiento.',
+          );
+          this.recargar(sku.id);
+        },
+        error: (fallo) => this.mostrarFallo(fallo),
+      });
   }
 
   // --- US-07: anulación --------------------------------------------------
@@ -201,15 +240,19 @@ export class ProductoFichaComponent implements OnInit {
     this.guardando.set(true);
     this.error.set(null);
 
-    this.productos.anular(movimiento.id, this.anulacion.getRawValue().motivo).subscribe({
-      next: () => {
-        this.anulando.set(null);
-        this.guardando.set(false);
-        this.aviso.set('Movimiento anulado. El original sigue en el historial.');
-        this.recargar(sku.id);
-      },
-      error: (fallo) => this.mostrarFallo(fallo),
-    });
+    this.productos
+      .anular(movimiento.id, this.anulacion.getRawValue().motivo)
+      .subscribe({
+        next: () => {
+          this.anulando.set(null);
+          this.guardando.set(false);
+          this.aviso.set(
+            'Movimiento anulado. El original sigue en el historial.',
+          );
+          this.recargar(sku.id);
+        },
+        error: (fallo) => this.mostrarFallo(fallo),
+      });
   }
 
   /** Tras escribir un movimiento, el stock y el historial cambiaron los dos. */
@@ -218,9 +261,13 @@ export class ProductoFichaComponent implements OnInit {
     if (!actual) {
       return;
     }
-    this.productos.detalle(actual.id).subscribe((fresco) => this.producto.set(fresco));
+    this.productos
+      .detalle(actual.id)
+      .subscribe((fresco) => this.producto.set(fresco));
     if (this.skuAbierto() === skuId) {
-      this.productos.historial(skuId).subscribe((movimientos) => this.historial.set(movimientos));
+      this.productos
+        .historial(skuId)
+        .subscribe((movimientos) => this.historial.set(movimientos));
     }
   }
 
@@ -240,7 +287,9 @@ export class ProductoFichaComponent implements OnInit {
   }
 
   etiqueta(sku: SkuDetalle): string {
-    return sku.varianteValor ? `${sku.varianteNombre}: ${sku.varianteValor}` : 'Sin variantes';
+    return sku.varianteValor
+      ? `${sku.varianteNombre}: ${sku.varianteValor}`
+      : 'Sin variantes';
   }
 
   /** Los tipos del backlog, escritos como los lee una persona. */
@@ -261,5 +310,4 @@ export class ProductoFichaComponent implements OnInit {
   signo(cantidad: number): string {
     return cantidad > 0 ? `+${cantidad}` : `${cantidad}`;
   }
-
 }

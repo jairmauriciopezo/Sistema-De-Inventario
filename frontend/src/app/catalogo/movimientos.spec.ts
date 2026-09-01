@@ -80,12 +80,13 @@ describe('ProductoFichaComponent · movimientos', () => {
 
   it('registra el inventario inicial con la cantidad tecleada', () => {
     componente.abrirConteo(sku);
-    componente.conteo.setValue({ cantidad: 12, ocurridoEn: '' });
+    componente.conteo.setValue({ cantidad: 12, costoUnitario: 100, ocurridoEn: '' });
     componente.registrarConteo(sku);
 
     const peticion = http.expectOne('/api/skus/s1/inventario-inicial');
     expect(peticion.request.method).toBe('POST');
-    expect(peticion.request.body).toEqual({ cantidad: 12, ocurridoEn: null });
+    // US-10: el costo viaja con lo que entra.
+    expect(peticion.request.body).toEqual({ cantidad: 12, costoUnitario: 100, ocurridoEn: null });
     peticion.flush(movimiento({}));
 
     // El stock y el historial cambiaron los dos: se recarga la ficha.
@@ -96,7 +97,7 @@ describe('ProductoFichaComponent · movimientos', () => {
   it('una fecha elegida viaja con el conteo', () => {
     // El estante se contó el martes aunque se tipee el viernes.
     componente.abrirConteo(sku);
-    componente.conteo.setValue({ cantidad: 5, ocurridoEn: '2026-08-25' });
+    componente.conteo.setValue({ cantidad: 5, costoUnitario: 100, ocurridoEn: '2026-08-25' });
     componente.registrarConteo(sku);
 
     const peticion = http.expectOne('/api/skus/s1/inventario-inicial');
@@ -107,7 +108,7 @@ describe('ProductoFichaComponent · movimientos', () => {
 
   it('cero es una cantidad válida', () => {
     componente.abrirConteo(sku);
-    componente.conteo.setValue({ cantidad: 0, ocurridoEn: '' });
+    componente.conteo.setValue({ cantidad: 0, costoUnitario: null, ocurridoEn: '' });
     componente.registrarConteo(sku);
 
     http.expectOne('/api/skus/s1/inventario-inicial').flush(movimiento({ cantidad: 0 }));
@@ -116,7 +117,7 @@ describe('ProductoFichaComponent · movimientos', () => {
 
   it('una cantidad negativa no se envía', () => {
     componente.abrirConteo(sku);
-    componente.conteo.setValue({ cantidad: -3, ocurridoEn: '' });
+    componente.conteo.setValue({ cantidad: -3, costoUnitario: null, ocurridoEn: '' });
     componente.registrarConteo(sku);
 
     http.expectNone('/api/skus/s1/inventario-inicial');
@@ -124,7 +125,7 @@ describe('ProductoFichaComponent · movimientos', () => {
 
   it('muestra el mensaje del backend si el SKU ya fue contado', () => {
     componente.abrirConteo(sku);
-    componente.conteo.setValue({ cantidad: 12, ocurridoEn: '' });
+    componente.conteo.setValue({ cantidad: 12, costoUnitario: 100, ocurridoEn: '' });
     componente.registrarConteo(sku);
 
     http.expectOne('/api/skus/s1/inventario-inicial').flush(
@@ -140,12 +141,17 @@ describe('ProductoFichaComponent · movimientos', () => {
   it('manda lo contado, nunca la diferencia', () => {
     const conStock = { ...sku, stock: 12 };
     componente.abrirAjuste(conStock);
-    componente.ajuste.setValue({ cantidadContada: 9, motivo: 'Faltaban tres' });
+    componente.ajuste.setValue({ cantidadContada: 9, motivo: 'Faltaban tres', costoUnitario: null });
     componente.registrarAjuste(conStock);
 
     const peticion = http.expectOne('/api/skus/s1/ajuste-conteo');
     // La diferencia la calcula el backend contra el stock del momento.
-    expect(peticion.request.body).toEqual({ cantidadContada: 9, motivo: 'Faltaban tres' });
+    // Falta mercadería: sale al promedio vigente y no se pregunta el costo.
+    expect(peticion.request.body).toEqual({
+      cantidadContada: 9,
+      motivo: 'Faltaban tres',
+      costoUnitario: null,
+    });
     peticion.flush({
       stockAnterior: 12,
       cantidadContada: 9,
@@ -161,7 +167,7 @@ describe('ProductoFichaComponent · movimientos', () => {
   it('sin diferencia lo dice en vez de fingir que pasó algo', () => {
     const conStock = { ...sku, stock: 12 };
     componente.abrirAjuste(conStock);
-    componente.ajuste.setValue({ cantidadContada: 12, motivo: 'Conteo semanal' });
+    componente.ajuste.setValue({ cantidadContada: 12, motivo: 'Conteo semanal', costoUnitario: null });
     componente.registrarAjuste(conStock);
 
     http.expectOne('/api/skus/s1/ajuste-conteo').flush({
@@ -192,7 +198,7 @@ describe('ProductoFichaComponent · movimientos', () => {
 
   it('sin motivo el ajuste no se envía', () => {
     componente.abrirAjuste(sku);
-    componente.ajuste.setValue({ cantidadContada: 9, motivo: '' });
+    componente.ajuste.setValue({ cantidadContada: 9, motivo: '', costoUnitario: null });
     componente.registrarAjuste(sku);
 
     http.expectNone('/api/skus/s1/ajuste-conteo');
@@ -259,5 +265,56 @@ describe('ProductoFichaComponent · movimientos', () => {
     ]);
 
     expect(componente.historial().length).toBe(2);
+  });
+
+  // --- US-10: el costo al contar -------------------------------------------
+
+  it('no manda el conteo sin costo cuando entra mercadería', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 12, costoUnitario: null, ocurridoEn: '' });
+
+    componente.registrarConteo(sku);
+
+    // Sin esto el backend responde 409 y el operador pierde lo que contó.
+    http.expectNone('/api/skus/s1/inventario-inicial');
+    expect(componente.error()).toContain('costo unitario');
+  });
+
+  it('un estante contado vacío no pide costo', () => {
+    componente.abrirConteo(sku);
+    componente.conteo.setValue({ cantidad: 0, costoUnitario: null, ocurridoEn: '' });
+
+    componente.registrarConteo(sku);
+
+    const peticion = http.expectOne('/api/skus/s1/inventario-inicial');
+    expect(peticion.request.body.costoUnitario).toBeNull();
+    peticion.flush(movimiento({ cantidad: 0 }));
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
+  });
+
+  it('el ajuste pide costo solo si el conteo encuentra de más', () => {
+    const conStock = { ...sku, stock: 12 };
+    componente.abrirAjuste(conStock);
+    componente.ajuste.setValue({ cantidadContada: 15, motivo: 'Aparecieron tres', costoUnitario: null });
+
+    componente.registrarAjuste(conStock);
+
+    http.expectNone('/api/skus/s1/ajuste-conteo');
+    expect(componente.error()).toContain('costo unitario');
+
+    // Con el costo puesto sí sale.
+    componente.ajuste.patchValue({ costoUnitario: 45.5 });
+    componente.registrarAjuste(conStock);
+
+    const peticion = http.expectOne('/api/skus/s1/ajuste-conteo');
+    expect(peticion.request.body.costoUnitario).toBe(45.5);
+    peticion.flush({
+      stockAnterior: 12,
+      cantidadContada: 15,
+      diferencia: 3,
+      stockResultante: 15,
+      movimiento: movimiento({ cantidad: 3 }),
+    });
+    http.expectOne('/api/productos/p1/detalle').flush(detalle);
   });
 });

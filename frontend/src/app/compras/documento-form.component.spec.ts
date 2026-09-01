@@ -293,4 +293,107 @@ describe('DocumentoFormComponent (borrador existente)', () => {
       fixture.nativeElement.querySelector('button[type="submit"]'),
     ).toBeNull();
   });
+
+  it('no deja confirmar mientras haya líneas sin SKU', async () => {
+    await abrir(documento({ lineasSinSku: 1, lineas: [] }));
+
+    const confirmar = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Confirmar ingreso'));
+
+    // US-12: sin SKU no se sabe a qué producto entra la mercadería.
+    expect(componente.lineasSinSku()).toBe(1);
+    expect(confirmar?.disabled).toBeTrue();
+  });
+
+  it('confirmar recarga el documento y muestra la publicación pendiente', async () => {
+    await abrir(documento());
+
+    componente.confirmar();
+
+    const peticion = http.expectOne('/api/documentos/d1/confirmar');
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({
+      documento: documento({ estado: 'CONFIRMADO', confirmadoEn: '2026-08-31T10:00:00-05:00' }),
+      publicacion: [
+        {
+          skuId: 's1',
+          sku: 'ARM-AVI-NEG',
+          canal: 'Página web',
+          skuExterno: 'EXT-1',
+          cantidadEnviada: 0,
+          cantidadCalculada: 3,
+          stock: 3,
+          reserva: 0,
+          tope: null,
+        },
+      ],
+    });
+
+    expect(componente.esBorrador()).toBeFalse();
+    expect(componente.formulario.disabled).toBeTrue();
+    expect(componente.publicacion().length).toBe(1);
+    expect(componente.aviso()).toContain('confirmado');
+  });
+
+  it('regla 5: sin cambios no se pinta la tabla de publicación', async () => {
+    await abrir(documento());
+    componente.confirmar();
+
+    http.expectOne('/api/documentos/d1/confirmar').flush({
+      documento: documento({ estado: 'CONFIRMADO' }),
+      publicacion: [],
+    });
+    fixture.detectChanges();
+
+    expect(componente.publicacion()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.publicacion')).toBeNull();
+  });
+
+  it('el mensaje del backend manda cuando la confirmación se rechaza', async () => {
+    await abrir(documento());
+    componente.confirmar();
+
+    http.expectOne('/api/documentos/d1/confirmar').flush(
+      { mensaje: 'Asigna el SKU de la línea 2 antes de confirmar.', campos: [] },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    expect(componente.error()).toContain('línea 2');
+    expect(componente.confirmando()).toBeFalse();
+  });
+
+  it('anular exige motivo antes de salir del navegador', async () => {
+    await abrir(documento({ estado: 'CONFIRMADO' }));
+
+    componente.anular();
+
+    http.expectNone('/api/documentos/d1/anular');
+    expect(componente.error()).toContain('motivo');
+  });
+
+  it('anular manda el motivo y deja el documento anulado', async () => {
+    await abrir(documento({ estado: 'CONFIRMADO' }));
+    componente.motivoAnulacion.setValue('La mercadería volvió al proveedor');
+
+    componente.anular();
+
+    const peticion = http.expectOne('/api/documentos/d1/anular');
+    expect(peticion.request.body).toEqual({ motivo: 'La mercadería volvió al proveedor' });
+    peticion.flush({ documento: documento({ estado: 'ANULADO' }), publicacion: [] });
+
+    expect(componente.existente()!.estado).toBe('ANULADO');
+    expect(componente.aviso()).toContain('inversos');
+  });
+
+  it('el código del proveedor viaja en cada línea', async () => {
+    await abrir(documento());
+    componente.lineas.at(0).patchValue({ codigoProveedor: 'AV-100' });
+
+    componente.guardar();
+
+    const peticion = http.expectOne((p) => p.method === 'PUT');
+    expect(peticion.request.body.lineas[0].codigoProveedor).toBe('AV-100');
+    peticion.flush(documento());
+  });
 });

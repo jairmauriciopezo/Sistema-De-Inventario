@@ -236,3 +236,40 @@ h3 {
     flex-direction: column;
   }
 }
+
+/* US-13: el código va a la izquierda de la cantidad, más angosto que el SKU
+   pero más ancho que un número. */
+.campo--codigo input {
+  max-width: 10rem;
+}
+
+/* US-12: confirmar es la acción que mueve el inventario, y se lee distinto
+   de guardar un borrador. */
+.boton--confirmar {
+  background: var(--abono);
+  border-color: var(--abono);
+}
+
+.anulacion,
+.publicacion {
+  border-top: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+}
+
+.anulacion h3,
+.publicacion h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.anulacion .campo {
+  max-width: 28rem;
+}
+
+.anulacion .boton {
+  align-self: flex-start;
+}

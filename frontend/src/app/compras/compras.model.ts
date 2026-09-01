@@ -53,6 +53,37 @@ export interface GuardarLinea {
   costoUnitario: number;
 }
 
+/** US-13: la equivalencia guardada entre el código de un proveedor y un SKU. */
+export interface Mapeo {
+  id: string;
+  codigoProveedor: string;
+  skuId: string;
+  sku: string;
+  producto: string;
+  variante: string | null;
+}
+
+/**
+ * Reglas 4 y 5: lo que habría que enviarle a un canal porque el valor
+ * calculado cambió. El envío en sí es US-21 y todavía no existe.
+ */
+export interface CambioDePublicacion {
+  skuId: string;
+  sku: string;
+  canal: string;
+  skuExterno: string | null;
+  cantidadEnviada: number | null;
+  cantidadCalculada: number;
+  stock: number;
+  reserva: number;
+  tope: number | null;
+}
+
+export interface ResultadoConfirmacion {
+  documento: Documento;
+  publicacion: CambioDePublicacion[];
+}
+
 export interface GuardarDocumento {
   proveedorId: string;
   tipoDocumento: TipoDocumento;

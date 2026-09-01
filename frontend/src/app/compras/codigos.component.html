@@ -1,0 +1,142 @@
+<section class="codigos">
+  <header class="codigos__cabecera">
+    <div>
+      <p class="eyebrow">Memoria de códigos</p>
+      <h2>{{ proveedor()?.razonSocial ?? "Equivalencias" }}</h2>
+      <p class="codigos__ayuda">
+        Lo que este proveedor escribe en sus guías y a qué SKU nuestro equivale.
+      </p>
+    </div>
+    <a class="boton boton--sutil" routerLink="/compras/proveedores">Volver</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  @if (esOperador()) {
+    <button type="button" class="boton" (click)="nuevo()">
+      {{ editando() === "" ? "Cancelar" : "Agregar equivalencia" }}
+    </button>
+  }
+
+  @if (editando() !== null) {
+    <form
+      class="ficha-form"
+      [formGroup]="formulario"
+      (ngSubmit)="guardar()"
+      novalidate
+    >
+      <label class="campo">
+        <span class="campo__etiqueta">Código del proveedor</span>
+        <input
+          type="text"
+          formControlName="codigoProveedor"
+          spellcheck="false"
+          autocomplete="off"
+        />
+      </label>
+
+      <div class="campo">
+        <span class="campo__etiqueta">SKU</span>
+        @if (formulario.getRawValue().skuId) {
+          <p class="cifra">{{ formulario.getRawValue().sku }}</p>
+        } @else {
+          <p class="codigos__pendiente">Sin elegir</p>
+        }
+        <input
+          type="search"
+          [formControl]="busqueda"
+          placeholder="Buscar por nombre, SKU o código de barras"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        @if (resultados().length > 0) {
+          <ul class="resultados">
+            @for (sku of resultados(); track sku.id) {
+              <li>
+                <button type="button" (click)="elegirSku(sku)">
+                  <span class="cifra">{{ sku.sku }}</span>
+                  <span class="resultados__producto">
+                    {{ sku.producto }}
+                    @if (sku.variante) {
+                      · {{ sku.variante }}
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <button type="submit" class="boton" [disabled]="guardando()">
+        {{ guardando() ? "Guardando…" : "Guardar" }}
+      </button>
+
+      <p class="campo__ayuda">
+        Si ese código ya estaba guardado, esto reemplaza el SKU al que apuntaba.
+      </p>
+    </form>
+  }
+
+  @if (cargando()) {
+    <p class="codigos__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>Todavía no hay equivalencias guardadas.</p>
+      <p class="codigos__estado">
+        Se van aprendiendo solas: al asignarle un SKU a una línea que trae el
+        código del proveedor, queda registrada.
+      </p>
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Código del proveedor</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Producto</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (mapeo of lista(); track mapeo.id) {
+            <tr>
+              <td class="cifra">{{ mapeo.codigoProveedor }}</td>
+              <td class="cifra">{{ mapeo.sku }}</td>
+              <td>
+                {{ mapeo.producto }}
+                @if (mapeo.variante) {
+                  <span class="codigos__variante"> · {{ mapeo.variante }}</span>
+                }
+              </td>
+              <td class="acciones">
+                @if (esOperador()) {
+                  <button
+                    type="button"
+                    class="enlace-sutil"
+                    (click)="editar(mapeo)"
+                  >
+                    {{ editando() === mapeo.id ? "Cancelar" : "Corregir" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="enlace"
+                    (click)="eliminar(mapeo)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
