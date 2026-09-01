@@ -40,6 +40,28 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./catalogo/producto-form.component').then((m) => m.ProductoFormComponent),
       },
+      {
+        path: 'compras/proveedores',
+        loadComponent: () =>
+          import('./compras/proveedores.component').then((m) => m.ProveedoresComponent),
+      },
+      {
+        // Antes de :id, como catalogo/cargar: una ruta con parametro se traga
+        // cualquier segmento.
+        path: 'compras/documentos/nuevo',
+        loadComponent: () =>
+          import('./compras/documento-form.component').then((m) => m.DocumentoFormComponent),
+      },
+      {
+        path: 'compras/documentos/:id',
+        loadComponent: () =>
+          import('./compras/documento-form.component').then((m) => m.DocumentoFormComponent),
+      },
+      {
+        path: 'compras/documentos',
+        loadComponent: () =>
+          import('./compras/documentos.component').then((m) => m.DocumentosComponent),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'catalogo' },
     ],
   },

@@ -1,0 +1,77 @@
+.documentos {
+  margin: 0 auto;
+  max-width: 62rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.documentos__cabecera {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.documentos__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.documentos__cabecera a,
+.vacio a {
+  text-decoration: none;
+}
+
+.documentos__estado {
+  color: var(--tinta-suave);
+  margin: 0;
+}
+
+.vacio {
+  border: 1px dashed var(--linea);
+  border-radius: var(--radio);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 3rem 1.5rem;
+  place-items: center;
+  text-align: center;
+}
+
+.fila {
+  cursor: pointer;
+}
+
+.fila:hover,
+.fila:focus-visible {
+  box-shadow: inset 3px 0 0 var(--abono);
+}
+
+.estado {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Un borrador todavía no dice nada del stock; un confirmado sí. */
+.estado--borrador {
+  color: var(--tinta-suave);
+}
+
+.estado--confirmado {
+  color: var(--abono);
+}
+
+.estado--anulado {
+  color: var(--cargo);
+}
+
+@media (max-width: 32rem) {
+  .documentos__cabecera {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

@@ -56,6 +56,18 @@ public class ConsultaService {
         return ids.isEmpty() ? List.of() : productoRepository.findByIdInOrderByNombreAsc(ids);
     }
 
+    /** US-11: SKUs by text, for the line picker. Only active ones can be received. */
+    @Transactional(readOnly = true)
+    public List<Sku> buscarSkus(String texto) {
+        List<Producto> productos = buscar(texto);
+        return productos.stream()
+                .flatMap(producto -> producto.getSkus().stream())
+                .filter(Sku::isActivo)
+                .sorted(Comparator.comparing(Sku::getSku))
+                .limit(50)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public ProductoDetalleResponse detalle(UUID productoId) {
         Producto producto = productoRepository.findWithSkusById(productoId)

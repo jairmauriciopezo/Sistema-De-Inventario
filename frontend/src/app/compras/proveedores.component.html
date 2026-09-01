@@ -1,0 +1,215 @@
+<section class="proveedores">
+  <header class="proveedores__cabecera">
+    <div>
+      <p class="eyebrow">Ingreso de mercadería</p>
+      <h2>Proveedores</h2>
+    </div>
+    @if (esOperador()) {
+      <button type="button" class="boton" (click)="nuevo()">
+        {{ editando() === "" ? "Cancelar" : "Registrar proveedor" }}
+      </button>
+    }
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  @if (editando() === "") {
+    <form
+      class="ficha-form"
+      [formGroup]="formulario"
+      (ngSubmit)="guardar()"
+      novalidate
+    >
+      <label class="campo">
+        <span class="campo__etiqueta">Razón social</span>
+        <input type="text" formControlName="razonSocial" />
+      </label>
+      <label class="campo">
+        <span class="campo__etiqueta">RUC</span>
+        <input
+          type="text"
+          formControlName="ruc"
+          inputmode="numeric"
+          maxlength="11"
+        />
+        <span class="campo__ayuda">11 dígitos.</span>
+      </label>
+      <button type="submit" class="boton" [disabled]="guardando()">
+        {{ guardando() ? "Guardando…" : "Registrar" }}
+      </button>
+    </form>
+  }
+
+  @if (cargando()) {
+    <p class="proveedores__estado">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>Todavía no hay proveedores.</p>
+      @if (!esOperador()) {
+        <p class="proveedores__estado">Un operador tiene que darlos de alta.</p>
+      }
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">RUC</th>
+            <th scope="col">Razón social</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (proveedor of lista(); track proveedor.id) {
+            <tr [class.fila--inactiva]="!proveedor.activo">
+              <td class="cifra">{{ proveedor.ruc }}</td>
+              <td>{{ proveedor.razonSocial }}</td>
+              <td>
+                @if (proveedor.activo) {
+                  <span class="estado estado--activo">Activo</span>
+                } @else {
+                  <span class="estado estado--inactivo">Desactivado</span>
+                }
+              </td>
+              <td class="acciones">
+                <button
+                  type="button"
+                  class="enlace-sutil"
+                  (click)="alternarHistorial(proveedor)"
+                >
+                  {{
+                    historialDe() === proveedor.id
+                      ? "Ocultar documentos"
+                      : "Ver documentos"
+                  }}
+                </button>
+                @if (esOperador()) {
+                  <button
+                    type="button"
+                    class="enlace-sutil"
+                    (click)="editar(proveedor)"
+                  >
+                    {{ editando() === proveedor.id ? "Cancelar" : "Editar" }}
+                  </button>
+                  @if (!proveedor.tieneDocumentos) {
+                    <button
+                      type="button"
+                      class="enlace"
+                      (click)="eliminar(proveedor)"
+                    >
+                      Eliminar
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+
+            @if (editando() === proveedor.id) {
+              <tr>
+                <td colspan="4" class="celda-form">
+                  <form
+                    class="ficha-form"
+                    [formGroup]="formulario"
+                    (ngSubmit)="guardar()"
+                    novalidate
+                  >
+                    <label class="campo">
+                      <span class="campo__etiqueta">Razón social</span>
+                      <input type="text" formControlName="razonSocial" />
+                    </label>
+                    <label class="campo">
+                      <span class="campo__etiqueta">RUC</span>
+                      <input
+                        type="text"
+                        formControlName="ruc"
+                        inputmode="numeric"
+                        maxlength="11"
+                      />
+                    </label>
+                    <label class="interruptor">
+                      <input type="checkbox" formControlName="activo" />
+                      <span>Activo</span>
+                    </label>
+                    <button
+                      type="submit"
+                      class="boton"
+                      [disabled]="guardando()"
+                    >
+                      {{ guardando() ? "Guardando…" : "Guardar cambios" }}
+                    </button>
+                    @if (proveedor.tieneDocumentos) {
+                      <p class="campo__ayuda">
+                        Tiene documentos registrados: solo se puede desactivar,
+                        no eliminar.
+                      </p>
+                    }
+                  </form>
+                </td>
+              </tr>
+            }
+
+            @if (historialDe() === proveedor.id) {
+              <tr>
+                <td colspan="4" class="celda-form">
+                  @if (historial().length === 0) {
+                    <p class="proveedores__estado">
+                      Este proveedor todavía no tiene documentos.
+                    </p>
+                  } @else {
+                    <table class="libro-tabla">
+                      <thead>
+                        <tr>
+                          <th scope="col">Fecha</th>
+                          <th scope="col">Documento</th>
+                          <th scope="col">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (documento of historial(); track documento.id) {
+                          <tr>
+                            <td class="cifra">{{ documento.fechaEmision }}</td>
+                            <td>
+                              <!-- Ver el documento en el historial sin poder abrirlo
+                                   obligaba a buscarlo otra vez en la lista. -->
+                              <a
+                                [routerLink]="[
+                                  '/compras/documentos',
+                                  documento.id,
+                                ]"
+                              >
+                                {{
+                                  nombreDeTipo(documento.tipoDocumento)
+                                }}&ngsp;<span class="cifra">{{
+                                  documento.numero
+                                }}</span>
+                              </a>
+                            </td>
+                            <td>
+                              <span
+                                class="estado estado--{{
+                                  documento.estado.toLowerCase()
+                                }}"
+                              >
+                                {{ nombreDeEstado(documento.estado) }}
+                              </span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

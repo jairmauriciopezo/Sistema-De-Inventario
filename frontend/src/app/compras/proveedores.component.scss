@@ -1,0 +1,138 @@
+.proveedores {
+  margin: 0 auto;
+  max-width: 62rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.proveedores__cabecera {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.proveedores__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.proveedores__estado {
+  color: var(--tinta-suave);
+  margin: 0;
+}
+
+.vacio {
+  border: 1px dashed var(--linea);
+  border-radius: var(--radio);
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+/* Un formulario corto aparece donde se pulsa, no en otra pantalla. */
+.ficha-form {
+  align-items: end;
+  background: var(--papel-alto);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 0.875rem;
+}
+
+.ficha-form .campo {
+  flex: 1 1 12rem;
+}
+
+.ficha-form button {
+  flex: 0 0 auto;
+}
+
+.ficha-form .campo__ayuda {
+  flex: 1 0 100%;
+}
+
+.celda-form {
+  background: var(--papel-alto);
+  white-space: normal;
+}
+
+.celda-form .ficha-form {
+  margin: 0.5rem 0;
+}
+
+.fila--inactiva {
+  color: var(--tinta-suave);
+}
+
+.estado {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estado--activo {
+  color: var(--abono);
+}
+
+.estado--inactivo {
+  color: var(--cargo);
+}
+
+.acciones {
+  display: flex;
+  gap: 0.875rem;
+  justify-content: flex-end;
+}
+
+.enlace-sutil,
+.enlace {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.enlace-sutil {
+  color: var(--tinta-suave);
+}
+
+.enlace-sutil:hover {
+  color: var(--tinta);
+}
+
+.enlace {
+  color: var(--cargo);
+}
+
+.interruptor {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding-bottom: 0.625rem;
+}
+
+.oculto {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 32rem) {
+  .proveedores__cabecera {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
