@@ -1,3 +1,5 @@
+import { CambioDePublicacion } from '../compras/compras.model';
+
 export interface Canal {
   id: string;
   codigo: string;
@@ -38,6 +40,31 @@ export interface Publicacion {
   cantidadPublicada: number;
   ultimaCantidadEnviada: number | null;
   sincronizable: boolean;
+  /** US-25. */
+  comisionPorcentaje: number | null;
+  comision: number | null;
+  costoPromedio: number | null;
+  /** precio − comisión − costo. Null si falta el precio o el costo. */
+  margen: number | null;
+}
+
+/** US-24: un canal tocado en la pantalla de edición rápida. */
+export interface CanalEditado {
+  canalId: string;
+  cantidad: number | null;
+  precio: number | null;
+}
+
+export interface GuardarCanales {
+  canales: CanalEditado[];
+  /** Regla 4: publicar más que el stock exige decirlo a propósito. */
+  confirmaSobreStock: boolean;
+}
+
+export interface ResultadoEdicionRapida {
+  canales: Publicacion[];
+  /** Lo que habría que enviarle a cada canal. El envío es US-21. */
+  porEnviar: CambioDePublicacion[];
 }
 
 export interface GuardarPublicacion {

@@ -1,0 +1,96 @@
+<section class="margenes">
+  <header class="margenes__cabecera">
+    <div>
+      <p class="eyebrow">Publicación</p>
+      <h2>Margen por canal</h2>
+      <p class="margenes__ayuda">
+        Precio menos comisión de la plataforma menos costo promedio. Ordenados
+        de mayor a menor.
+      </p>
+    </div>
+
+    <label class="campo">
+      <span class="campo__etiqueta">Canal</span>
+      <select [formControl]="filtro">
+        <option value="">Todos los canales</option>
+        @for (canal of canalesDisponibles(); track canal.id) {
+          <option [value]="canal.id">{{ canal.nombre }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="margenes__ayuda">Cargando…</p>
+  } @else if (lista().length === 0) {
+    <div class="vacio">
+      <p>Todavía no hay ningún SKU publicado con precio.</p>
+    </div>
+  } @else {
+    @if (negativos() > 0) {
+      <p class="aviso aviso--error">
+        <span class="cifra">{{ negativos() }}</span> SKU
+        {{ negativos() === 1 ? "se está" : "se están" }} vendiendo a pérdida: el
+        precio no cubre la comisión más el costo.
+      </p>
+    }
+    @if (sinMargen() > 0) {
+      <p class="margenes__ayuda">
+        <span class="cifra">{{ sinMargen() }}</span> sin margen todavía, por
+        falta de precio o de costo promedio. Van al final.
+      </p>
+    }
+
+    <div class="tabla-scroll">
+      <table class="libro-tabla">
+        <thead>
+          <tr>
+            <th scope="col">SKU</th>
+            <th scope="col">Producto</th>
+            <th scope="col">Canal</th>
+            <th scope="col">Precio</th>
+            <th scope="col">Comisión</th>
+            <th scope="col">Costo</th>
+            <th scope="col">Margen</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of lista(); track p.skuId + p.canalId) {
+            <tr>
+              <td class="cifra">
+                <a [routerLink]="['/precios', p.skuId]">{{ p.sku }}</a>
+              </td>
+              <td>
+                {{ p.producto }}
+                @if (p.variante) {
+                  <span class="margenes__ayuda"> · {{ p.variante }}</span>
+                }
+              </td>
+              <td>{{ p.canal }}</td>
+              <td class="cifra">
+                {{ p.precio === null ? "—" : (p.precio | number: "1.2-2") }}
+              </td>
+              <td class="cifra">
+                {{ p.comision === null ? "—" : (p.comision | number: "1.2-2") }}
+              </td>
+              <td class="cifra">
+                {{
+                  p.costoPromedio === null
+                    ? "—"
+                    : (p.costoPromedio | number: "1.2-2")
+                }}
+              </td>
+              <td class="cifra" [class.cifra--cargo]="esNegativo(p)">
+                {{ p.margen === null ? "—" : (p.margen | number: "1.2-2") }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

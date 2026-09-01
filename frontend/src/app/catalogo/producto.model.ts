@@ -62,6 +62,12 @@ export interface CanalPrecio {
   precio: number | null;
   skuExterno: string | null;
   canalActivo: boolean;
+  /** US-25. */
+  comisionPorcentaje: number | null;
+  comision: number | null;
+  costoPromedio: number | null;
+  /** precio − comisión − costo. Null si falta el precio o el costo. */
+  margen: number | null;
 }
 
 export interface SkuDetalle extends Sku {

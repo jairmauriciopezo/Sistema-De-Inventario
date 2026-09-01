@@ -1,0 +1,241 @@
+<section class="precios">
+  <header class="precios__cabecera">
+    <div>
+      <p class="eyebrow">Publicación</p>
+      <h2>Precio y cantidad por canal</h2>
+      <p class="precios__ayuda">
+        Los tres canales de un producto desde una sola pantalla. El envío a las
+        plataformas es US-21 y todavía no existe: al guardar se muestra lo que
+        se enviaría.
+      </p>
+    </div>
+    <a class="boton boton--sutil" routerLink="/canales">Canales</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  <div class="campo">
+    <span class="campo__etiqueta">Buscar el producto</span>
+    <input
+      type="search"
+      [formControl]="busqueda"
+      placeholder="Por nombre, SKU o código de barras"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    @if (resultados().length > 0) {
+      <ul class="resultados">
+        @for (s of resultados(); track s.id) {
+          <li>
+            <button type="button" (click)="elegirSku(s)">
+              <span class="cifra">{{ s.sku }}</span>
+              <span class="resultados__producto">
+                {{ s.producto }}
+                @if (s.variante) {
+                  · {{ s.variante }}
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (sku(); as elegido) {
+    <!-- US-24: foto, nombre, SKU y stock real, este último no editable. -->
+    <div class="ficha">
+      <div class="ficha__foto">
+        @if (elegido.fotoUrl) {
+          <img [src]="elegido.fotoUrl" [alt]="elegido.producto" />
+        } @else {
+          <span class="ficha__sinfoto">Sin foto</span>
+        }
+      </div>
+      <div>
+        <p class="cifra ficha__sku">{{ elegido.sku }}</p>
+        <h3>{{ elegido.producto }}</h3>
+        @if (elegido.variante) {
+          <p class="precios__ayuda">{{ elegido.variante }}</p>
+        }
+        <p class="ficha__stock">
+          Stock real <span class="cifra">{{ elegido.stock }}</span>
+        </p>
+      </div>
+    </div>
+
+    @if (cargando()) {
+      <p class="precios__ayuda">Cargando canales…</p>
+    } @else {
+      <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+        <div class="tabla-scroll">
+          <table class="libro-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Canal</th>
+                <th scope="col">Cantidad publicada</th>
+                <th scope="col">Precio</th>
+                <th scope="col">Comisión</th>
+                <th scope="col">Costo</th>
+                <th scope="col">Margen</th>
+                <th scope="col">Se publica</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of publicaciones(); track p.canalId) {
+                <tr [formGroupName]="p.canalId">
+                  <td>
+                    {{ p.canal }}
+                    @if (!p.sincronizable) {
+                      <span class="sin-codigo">sin código externo</span>
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      formControlName="cantidad"
+                      min="0"
+                      step="1"
+                    />
+                    @if (esOperador()) {
+                      <button
+                        type="button"
+                        class="enlace-sutil"
+                        (click)="replicar('cantidad', p.canalId)"
+                      >
+                        Replicar
+                      </button>
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      formControlName="precio"
+                      min="0"
+                      step="0.01"
+                    />
+                    @if (esOperador()) {
+                      <button
+                        type="button"
+                        class="enlace-sutil"
+                        (click)="replicar('precio', p.canalId)"
+                      >
+                        Replicar
+                      </button>
+                    }
+                  </td>
+                  <td class="cifra">
+                    {{
+                      p.comision === null ? "—" : (p.comision | number: "1.2-2")
+                    }}
+                  </td>
+                  <td class="cifra">
+                    {{
+                      p.costoPromedio === null
+                        ? "—"
+                        : (p.costoPromedio | number: "1.2-2")
+                    }}
+                  </td>
+                  <td
+                    class="cifra"
+                    [class.cifra--cargo]="p.margen !== null && p.margen < 0"
+                  >
+                    {{ p.margen === null ? "—" : (p.margen | number: "1.2-2") }}
+                  </td>
+                  <td class="cifra">{{ p.cantidadPublicada }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (sobreStock(); as cantidad) {
+          <!-- Regla 4: el tope es un techo. Escribir más que el stock no
+               publica más, y decirlo antes evita la sorpresa. -->
+          <p class="aviso">
+            Escribiste <span class="cifra">{{ cantidad }}</span> y solo hay
+            <span class="cifra">{{ elegido.stock }}</span> en stock. La
+            plataforma va a ver <span class="cifra">{{ elegido.stock }}</span
+            >.
+          </p>
+        }
+
+        @if (esOperador()) {
+          <div class="acciones">
+            <button
+              type="submit"
+              class="boton"
+              [disabled]="guardando() || !hayCambios()"
+            >
+              {{
+                guardando() ? "Guardando…" : "Guardar los canales modificados"
+              }}
+            </button>
+          </div>
+        }
+      </form>
+
+      @if (pidiendoConfirmacion(); as mensaje) {
+        <div class="confirmacion">
+          <p>{{ mensaje }}</p>
+          <div class="acciones">
+            <button type="button" class="boton" (click)="confirmarSobreStock()">
+              Sí, guardar de todos modos
+            </button>
+            <button
+              type="button"
+              class="boton boton--sutil"
+              (click)="cancelarConfirmacion()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (porEnviar().length > 0) {
+        <section class="por-enviar">
+          <h3>Lo que habría que enviar</h3>
+          <p class="precios__ayuda">
+            El valor calculado cambió en {{ porEnviar().length }}
+            {{ porEnviar().length === 1 ? "canal" : "canales" }}. El envío
+            automático es US-21 y todavía no está implementado.
+          </p>
+          <div class="tabla-scroll">
+            <table class="libro-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Canal</th>
+                  <th scope="col">Stock</th>
+                  <th scope="col">Reserva</th>
+                  <th scope="col">Tope</th>
+                  <th scope="col">Enviado</th>
+                  <th scope="col">Por enviar</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (cambio of porEnviar(); track cambio.canal) {
+                  <tr>
+                    <td>{{ cambio.canal }}</td>
+                    <td class="cifra">{{ cambio.stock }}</td>
+                    <td class="cifra">{{ cambio.reserva }}</td>
+                    <td class="cifra">{{ cambio.tope ?? "sin tope" }}</td>
+                    <td class="cifra">
+                      {{ cambio.cantidadEnviada ?? "nunca" }}
+                    </td>
+                    <td class="cifra">{{ cambio.cantidadCalculada }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  }
+</section>

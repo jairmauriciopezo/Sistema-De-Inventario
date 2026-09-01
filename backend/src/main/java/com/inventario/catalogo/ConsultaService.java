@@ -120,7 +120,8 @@ public class ConsultaService {
                         stock.getOrDefault(sku.getId(), 0L),
                         costos.get(sku.getId()),
                         contados.contains(sku.getId()),
-                        canalesDe(canales, publicaciones.getOrDefault(sku.getId(), List.of()))))
+                        canalesDe(canales, publicaciones.getOrDefault(sku.getId(), List.of()),
+                                costos.get(sku.getId()))))
                 .toList();
 
         long total = detalle.stream().mapToLong(SkuDetalleResponse::stock).sum();
@@ -196,15 +197,30 @@ public class ConsultaService {
      * publicacion there yet. Dropping the channel would hide exactly the gap
      * US-23 wants reported.
      */
-    private List<CanalPrecioResponse> canalesDe(List<Canal> canales, List<Publicacion> publicaciones) {
+    private List<CanalPrecioResponse> canalesDe(List<Canal> canales, List<Publicacion> publicaciones,
+                                                BigDecimal costoPromedio) {
         return canales.stream()
-                .map(canal -> publicaciones.stream()
-                        .filter(p -> p.getCanal().getId().equals(canal.getId()))
-                        .findFirst()
-                        .map(p -> new CanalPrecioResponse(canal.getCodigo(), canal.getNombre(),
-                                p.getPrecio(), p.getSkuExterno(), canal.isActivo()))
-                        .orElseGet(() -> new CanalPrecioResponse(canal.getCodigo(), canal.getNombre(),
-                                null, null, canal.isActivo())))
+                .map(canal -> {
+                    BigDecimal precio = publicaciones.stream()
+                            .filter(p -> p.getCanal().getId().equals(canal.getId()))
+                            .findFirst()
+                            .map(Publicacion::getPrecio)
+                            .orElse(null);
+                    String skuExterno = publicaciones.stream()
+                            .filter(p -> p.getCanal().getId().equals(canal.getId()))
+                            .findFirst()
+                            .map(Publicacion::getSkuExterno)
+                            .orElse(null);
+
+                    return new CanalPrecioResponse(
+                            canal.getCodigo(), canal.getNombre(), precio, skuExterno,
+                            canal.isActivo(),
+                            canal.getComisionPorcentaje(),
+                            com.inventario.publicacion.Margen.comision(precio, canal.getComisionPorcentaje()),
+                            costoPromedio,
+                            com.inventario.publicacion.Margen.calcular(
+                                    precio, canal.getComisionPorcentaje(), costoPromedio));
+                })
                 .toList();
     }
 }

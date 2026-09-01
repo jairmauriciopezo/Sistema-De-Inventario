@@ -103,6 +103,8 @@
                 <tr>
                   <th scope="col">Canal</th>
                   <th scope="col">Precio</th>
+                  <th scope="col">Comisión</th>
+                  <th scope="col">Margen</th>
                   <th scope="col">Código externo</th>
                 </tr>
               </thead>
@@ -115,6 +117,29 @@
                         {{ canal.precio | number: "1.2-2" }}
                       } @else {
                         <span class="pendiente">Sin precio</span>
+                      }
+                    </td>
+                    <!-- US-25: lo que cobra la plataforma y lo que queda. -->
+                    <td class="cifra">
+                      @if (canal.comision !== null) {
+                        {{ canal.comision | number: "1.2-2" }}
+                        <span class="pendiente">
+                          ({{ canal.comisionPorcentaje }}%)</span
+                        >
+                      } @else {
+                        <span class="pendiente">—</span>
+                      }
+                    </td>
+                    <td
+                      class="cifra"
+                      [class.cifra--cargo]="
+                        canal.margen !== null && canal.margen < 0
+                      "
+                    >
+                      @if (canal.margen !== null) {
+                        {{ canal.margen | number: "1.2-2" }}
+                      } @else {
+                        <span class="pendiente">—</span>
                       }
                     </td>
                     <td class="cifra">
@@ -174,6 +199,12 @@
               >
                 {{ sacando() === sku.id ? "Cancelar" : "Registrar salida" }}
               </button>
+
+              <!-- US-24: la pantalla de los tres canales se alcanza desde
+                   donde el operador está mirando los precios. -->
+              <a class="boton boton--sutil" [routerLink]="['/precios', sku.id]">
+                Editar precios
+              </a>
             }
           </div>
 

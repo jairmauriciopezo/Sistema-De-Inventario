@@ -4,8 +4,10 @@ import { Observable } from 'rxjs';
 import {
   Canal,
   GuardarCanal,
+  GuardarCanales,
   GuardarPublicacion,
   Publicacion,
+  ResultadoEdicionRapida,
   ResultadoImportacion,
 } from './canales.model';
 
@@ -47,6 +49,24 @@ export class CanalesService {
       `/api/skus/${skuId}/publicaciones/${canalId}`,
       datos,
     );
+  }
+
+  /** US-24: precio y cantidad de varios canales, de una vez. */
+  guardarCanales(
+    skuId: string,
+    datos: GuardarCanales,
+  ): Observable<ResultadoEdicionRapida> {
+    return this.http.put<ResultadoEdicionRapida>(
+      `/api/skus/${skuId}/publicaciones`,
+      datos,
+    );
+  }
+
+  /** US-25: los productos ordenados por margen. */
+  margenes(canalId?: string | null): Observable<Publicacion[]> {
+    return this.http.get<Publicacion[]>('/api/margenes', {
+      params: canalId ? { canalId } : {},
+    });
   }
 
   /** US-23: cruza el catálogo exportado por la plataforma, por UPC. */

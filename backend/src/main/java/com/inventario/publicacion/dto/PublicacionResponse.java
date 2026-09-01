@@ -32,5 +32,11 @@ public record PublicacionResponse(
         int cantidadPublicada,
         Integer ultimaCantidadEnviada,
         /** US-23: sin código externo este SKU no se sincroniza con este canal. */
-        boolean sincronizable) {
+        boolean sincronizable,
+        /** US-25: lo que cobra la plataforma. */
+        BigDecimal comisionPorcentaje,
+        BigDecimal comision,
+        BigDecimal costoPromedio,
+        /** precio - comisión - costo. Null si falta el precio o el costo. */
+        BigDecimal margen) {
 }
