@@ -1,0 +1,21 @@
+# Perfil de tests. Existe por una razón concreta: la suite vacía las tablas
+# entre casos (LimpiezaDeDatos), y sin esto lo hacía sobre la misma base que se
+# usa para desarrollar. Correr `./mvnw test` borraba los datos con los que se
+# estaba probando la aplicación a mano.
+#
+# La base se crea una sola vez:
+#   createdb -O inventario inventario_test
+spring:
+  datasource:
+    url: ${DB_URL_TEST:jdbc:postgresql://localhost:5432/inventario_test}
+    username: ${DB_USER:inventario}
+    password: ${DB_PASSWORD:inventario}
+
+  # Flyway corre las mismas migraciones que en producción: si un test pasa
+  # contra un esquema que Flyway no sabe construir, no prueba nada.
+  flyway:
+    clean-disabled: false
+
+inventario:
+  imagenes:
+    ruta: ${java.io.tmpdir}/inventario-tests

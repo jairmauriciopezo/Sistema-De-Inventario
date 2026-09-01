@@ -79,6 +79,17 @@ cd frontend && npm test
 docker compose up -d
 ```
 
+Los tests vacían las tablas entre casos, así que corren contra su propia base.
+Se crea una sola vez:
+
+```bash
+createdb -O inventario inventario_test
+```
+
+`LimpiezaDeDatos` se niega a arrancar si la base no termina en `_test`, corra
+la suite desde Maven o desde el IDE. Si ves ese error, la base no existe o el
+perfil `test` no se activó.
+
 ## Cómo quiero que trabajes
 
 - **Una historia de usuario a la vez.** Antes de escribir código, di qué US vas a implementar y cuáles de sus criterios de aceptación cubre tu plan.
