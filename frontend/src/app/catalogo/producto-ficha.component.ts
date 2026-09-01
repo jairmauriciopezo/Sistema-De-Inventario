@@ -38,6 +38,13 @@ export class ProductoFichaComponent implements OnInit {
     ocurridoEn: [''],
   });
 
+  /** US-08: qué SKU se está ajustando por conteo. */
+  readonly ajustando = signal<string | null>(null);
+  readonly ajuste = this.fb.nonNullable.group({
+    cantidadContada: [0, [Validators.required, Validators.min(0)]],
+    motivo: ['', Validators.required],
+  });
+
   /** US-07: qué movimiento se está anulando. */
   readonly anulando = signal<string | null>(null);
   readonly anulacion = this.fb.nonNullable.group({
@@ -95,6 +102,7 @@ export class ProductoFichaComponent implements OnInit {
 
   abrirConteo(sku: SkuDetalle): void {
     this.contando.set(this.contando() === sku.id ? null : sku.id);
+    this.ajustando.set(null);
     this.anulando.set(null);
     this.error.set(null);
     this.aviso.set(null);
@@ -123,6 +131,50 @@ export class ProductoFichaComponent implements OnInit {
         },
         error: (fallo) => this.mostrarFallo(fallo),
       });
+  }
+
+  // --- US-08: ajuste por conteo -------------------------------------------
+
+  abrirAjuste(sku: SkuDetalle): void {
+    this.ajustando.set(this.ajustando() === sku.id ? null : sku.id);
+    this.contando.set(null);
+    this.anulando.set(null);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.ajuste.reset({ cantidadContada: sku.stock, motivo: '' });
+  }
+
+  /**
+   * Vista previa para quien escribe, nada más. La diferencia que vale es la que
+   * calcula el backend contra el stock del momento.
+   */
+  diferenciaPrevista(sku: SkuDetalle): number {
+    return this.ajuste.getRawValue().cantidadContada - sku.stock;
+  }
+
+  registrarAjuste(sku: SkuDetalle): void {
+    if (this.ajuste.invalid || this.guardando()) {
+      this.ajuste.markAllAsTouched();
+      return;
+    }
+
+    const { cantidadContada, motivo } = this.ajuste.getRawValue();
+    this.guardando.set(true);
+    this.error.set(null);
+
+    this.productos.ajustarPorConteo(sku.id, cantidadContada, motivo).subscribe({
+      next: (resultado) => {
+        this.ajustando.set(null);
+        this.guardando.set(false);
+        this.aviso.set(
+          resultado.movimiento
+            ? `Ajuste registrado: ${this.signo(resultado.diferencia)} unidades.`
+            : 'Lo contado coincide con lo registrado. No se generó ningún movimiento.',
+        );
+        this.recargar(sku.id);
+      },
+      error: (fallo) => this.mostrarFallo(fallo),
+    });
   }
 
   // --- US-07: anulación --------------------------------------------------

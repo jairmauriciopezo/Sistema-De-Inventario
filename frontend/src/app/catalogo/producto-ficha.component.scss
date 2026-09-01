@@ -170,9 +170,7 @@
 /* Un conteo o una anulacion son formularios cortos que aparecen donde se
    pulsa, no pantallas aparte: el operador esta mirando ese SKU. */
 .marca-contado {
-  align-self: center;
   color: var(--abono);
-  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -193,6 +191,19 @@
 
 .conteo__accion {
   flex: 0 0 auto;
+}
+
+.conteo .campo--ancho {
+  flex: 2 1 14rem;
+}
+
+/* Ocupa toda la fila bajo los campos: es la consecuencia de lo tecleado, no
+   un campo mas. */
+.conteo__previa {
+  color: var(--tinta-suave);
+  flex: 1 0 100%;
+  font-size: 0.875rem;
+  margin: 0;
 }
 
 .anulacion form {

@@ -60,7 +60,13 @@
           <header class="sku__cabecera">
             <div>
               <p class="sku__codigo cifra">{{ sku.sku }}</p>
-              <p class="sku__variante">{{ etiqueta(sku) }}</p>
+              <p class="sku__variante">
+                {{ etiqueta(sku) }}
+                @if (sku.contado) {
+                  <!-- Un hecho del SKU, no una acción: va con sus datos. -->
+                  <span class="marca-contado">· Inventario inicial registrado</span>
+                }
+              </p>
             </div>
 
             <dl class="sku__cifras">
@@ -124,17 +130,51 @@
             </button>
 
             @if (esOperador()) {
-              @if (sku.contado) {
-                <!-- Ofrecerlo aquí sería ofrecer algo que el backend va a
-                     rechazar: para corregirlo hay que anular primero. -->
-                <span class="marca-contado">Inventario inicial registrado</span>
-              } @else {
+              @if (!sku.contado) {
+                <!-- Ofrecerlo con el inventario ya registrado sería ofrecer algo
+                     que el backend va a rechazar: primero hay que anularlo. -->
                 <button type="button" class="boton boton--sutil" (click)="abrirConteo(sku)">
                   {{ contando() === sku.id ? 'Cancelar' : 'Registrar inventario inicial' }}
                 </button>
               }
+
+              <button type="button" class="boton boton--sutil" (click)="abrirAjuste(sku)">
+                {{ ajustando() === sku.id ? 'Cancelar' : 'Ajustar por conteo' }}
+              </button>
             }
           </div>
+
+          @if (ajustando() === sku.id) {
+            <form class="conteo" [formGroup]="ajuste" (ngSubmit)="registrarAjuste(sku)" novalidate>
+              <label class="campo">
+                <span class="campo__etiqueta">Cantidad contada</span>
+                <input type="number" formControlName="cantidadContada" min="0" step="1" />
+              </label>
+
+              <label class="campo campo--ancho">
+                <span class="campo__etiqueta">Motivo</span>
+                <input type="text" formControlName="motivo" placeholder="Conteo semanal de vitrina" />
+              </label>
+
+              <button type="submit" class="boton conteo__accion" [disabled]="guardando()">
+                {{ guardando() ? 'Ajustando…' : 'Registrar ajuste' }}
+              </button>
+
+              <!-- Vista previa para quien escribe. La diferencia que vale la
+                   calcula el backend contra el stock del momento. -->
+              <p class="conteo__previa">
+                Registrado: <span class="cifra">{{ sku.stock }}</span>.
+                @if (diferenciaPrevista(sku) === 0) {
+                  Coincide, no se generará ningún movimiento.
+                } @else {
+                  Se registrará <span
+                    class="cifra"
+                    [class.cifra--cargo]="diferenciaPrevista(sku) < 0"
+                  >{{ signo(diferenciaPrevista(sku)) }}</span>.
+                }
+              </p>
+            </form>
+          }
 
           @if (contando() === sku.id) {
             <form class="conteo" [formGroup]="conteo" (ngSubmit)="registrarConteo(sku)" novalidate>

@@ -9,6 +9,7 @@ import {
   Producto,
   ProductoDetalle,
   ProgresoConteo,
+  ResultadoAjuste,
   Sku,
 } from './producto.model';
 
@@ -42,6 +43,17 @@ export class ProductoService {
     return this.http.post<Movimiento>(`/api/skus/${skuId}/inventario-inicial`, {
       cantidad,
       ocurridoEn,
+    });
+  }
+
+  /**
+   * US-08: se manda lo contado, nunca la diferencia. El backend la calcula
+   * contra el stock del momento, que pudo cambiar mientras se contaba.
+   */
+  ajustarPorConteo(skuId: string, cantidadContada: number, motivo: string): Observable<ResultadoAjuste> {
+    return this.http.post<ResultadoAjuste>(`/api/skus/${skuId}/ajuste-conteo`, {
+      cantidadContada,
+      motivo,
     });
   }
 
