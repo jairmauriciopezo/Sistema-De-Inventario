@@ -1,5 +1,6 @@
 package com.inventario.publicacion;
 
+import com.inventario.envio.EnvioService;
 import com.inventario.movimiento.MovimientoRepository;
 import com.inventario.publicacion.dto.CambioDePublicacion;
 import org.slf4j.Logger;
@@ -24,11 +25,11 @@ import java.util.UUID;
  * sale. If the value did not move, nothing is sent; if it did, it goes to every
  * affected channel and not only to the one that caused the movement.
  *
- * <p>Scope: this service decides what would have to be sent. Actually sending
- * it is US-21, with its retry queue (US-22) and its push log, none of which
- * exist yet. Nothing here writes {@code ultima_cantidad_enviada}: that column
- * records what was really pushed, and claiming a push that never happened would
- * make the system stop sending the value it still owes the channel.
+ * <p>US-21: this service decides what has to be sent AND queues it, in the same
+ * transaction as the movement that caused it. Actually reaching the platform is
+ * the worker's job. Nothing here writes {@code ultima_cantidad_enviada}: that
+ * column records what was really pushed, and claiming a push that never
+ * happened would make the system stop sending the value it still owes.
  */
 @Service
 public class EvaluacionPublicacionService {
@@ -37,19 +38,25 @@ public class EvaluacionPublicacionService {
 
     private final PublicacionRepository publicacionRepository;
     private final MovimientoRepository movimientoRepository;
+    private final EnvioService envioService;
 
     public EvaluacionPublicacionService(PublicacionRepository publicacionRepository,
-                                        MovimientoRepository movimientoRepository) {
+                                        MovimientoRepository movimientoRepository,
+                                        EnvioService envioService) {
         this.publicacionRepository = publicacionRepository;
         this.movimientoRepository = movimientoRepository;
+        this.envioService = envioService;
     }
 
     /**
-     * What each affected channel would have to be told, for the SKUs whose
-     * stock just moved. Only the pairs whose calculated value changed come
-     * back: an unchanged value sends nothing.
+     * What each affected channel has to be told, for the SKUs whose stock just
+     * moved, queued on the way out. Only the pairs whose calculated value
+     * changed come back: an unchanged value sends nothing.
+     *
+     * <p>Runs in the caller's transaction on purpose. Either the movement and
+     * the message it owes both exist, or neither does.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CambioDePublicacion> evaluar(Collection<UUID> skuIds) {
         if (skuIds == null || skuIds.isEmpty()) {
             return List.of();
@@ -60,17 +67,29 @@ public class EvaluacionPublicacionService {
             stockPorSku.put((UUID) fila[0], ((Number) fila[1]).longValue());
         }
 
-        List<CambioDePublicacion> cambios = publicacionRepository.deLosSkus(skuIds).stream()
-                .filter(Publicacion::isActivo)
-                .filter(publicacion -> publicacion.getCanal().isActivo())
-                .map(publicacion -> evaluarUna(publicacion, stockPorSku.getOrDefault(
-                        publicacion.getSku().getId(), 0L)))
-                .filter(cambio -> !seMantiene(cambio))
-                .toList();
+        List<CambioDePublicacion> cambios = new java.util.ArrayList<>();
+        for (Publicacion publicacion : publicacionRepository.deLosSkus(skuIds)) {
+            if (!publicacion.isActivo() || !publicacion.getCanal().isActivo()) {
+                continue;
+            }
+            CambioDePublicacion cambio = evaluarUna(publicacion,
+                    stockPorSku.getOrDefault(publicacion.getSku().getId(), 0L));
+            if (seMantiene(cambio)) {
+                continue;
+            }
+            cambios.add(cambio);
+
+            // US-21. A publicacion without an external code cannot be sent
+            // anywhere -- the platform does not know this product -- so it is
+            // reported by US-23 rather than queued as a message that could only
+            // ever fail.
+            if (publicacion.getSkuExterno() != null) {
+                envioService.encolar(publicacion, cambio.cantidadCalculada());
+            }
+        }
 
         if (!cambios.isEmpty()) {
-            // Until US-21 has somewhere to write this, the log is the record.
-            log.info("Publicación por evaluar: {} cambio(s) pendientes de envío: {}",
+            log.info("Publicación: {} cambio(s) encolados o pendientes de código externo: {}",
                     cambios.size(), cambios);
         }
         return cambios;

@@ -4,9 +4,9 @@
       <p class="eyebrow">Publicación</p>
       <h2>Precio y cantidad por canal</h2>
       <p class="precios__ayuda">
-        Los tres canales de un producto desde una sola pantalla. El envío a las
-        plataformas es US-21 y todavía no existe: al guardar se muestra lo que
-        se enviaría.
+        Los tres canales de un producto desde una sola pantalla. Al guardar, lo
+        que cambió queda en cola y el sistema lo envía a las plataformas por su
+        cuenta.
       </p>
     </div>
     <a class="boton boton--sutil" routerLink="/canales">Canales</a>
@@ -200,11 +200,11 @@
 
       @if (porEnviar().length > 0) {
         <section class="por-enviar">
-          <h3>Lo que habría que enviar</h3>
+          <h3>Lo que se va a enviar</h3>
           <p class="precios__ayuda">
             El valor calculado cambió en {{ porEnviar().length }}
-            {{ porEnviar().length === 1 ? "canal" : "canales" }}. El envío
-            automático es US-21 y todavía no está implementado.
+            {{ porEnviar().length === 1 ? "canal" : "canales" }} y ya está en
+            cola. Un canal sin código externo no viaja: se le asigna primero.
           </p>
           <div class="tabla-scroll">
             <table class="libro-tabla">

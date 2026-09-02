@@ -16,6 +16,7 @@ import com.inventario.movimiento.dto.RegistrarInventarioInicialRequest;
 import com.inventario.movimiento.dto.RegistrarSalidaRequest;
 import com.inventario.movimiento.dto.ResultadoSalida;
 import com.inventario.publicacion.EvaluacionPublicacionService;
+import com.inventario.publicacion.dto.CambioDePublicacion;
 import com.inventario.usuario.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +85,7 @@ public class MovimientoService {
         Valorizacion valor = valorizar(skuId, peticion.cantidad(), peticion.costoUnitario(),
                 peticion.cantidad() > 0);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(TipoMovimiento.INVENTARIO_INICIAL)
                 .cantidad(peticion.cantidad())
@@ -94,7 +95,7 @@ public class MovimientoService {
                 .referencia(limpiar(peticion.referencia()))
                 .usuario(usuario)
                 .ocurridoEn(cuando)
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -126,7 +127,7 @@ public class MovimientoService {
         Valorizacion valor = valorizar(original.getSku().getId(), -original.getCantidad(),
                 original.getCostoUnitario(), original.getCantidad() > 0);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(original.getSku())
                 .tipo(original.getTipo())
                 // Inverted, so the pair nets to zero in the stock and in any
@@ -143,7 +144,7 @@ public class MovimientoService {
                 // Today, not the original's date: the correction happened now,
                 // and the ledger reads in the order things were decided.
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -180,7 +181,7 @@ public class MovimientoService {
         // US-10: la salida se valoriza al promedio vigente y no lo mueve.
         Valorizacion valor = valorizar(skuId, -peticion.cantidad(), null, false);
 
-        Movimiento salida = movimientoRepository.save(Movimiento.builder()
+        Registro registro = registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(peticion.tipo())
                 .cantidad(-peticion.cantidad())
@@ -199,9 +200,9 @@ public class MovimientoService {
                 .build());
 
         return new ResultadoSalida(
-                MovimientoResponse.recienCreado(salida),
+                MovimientoResponse.recienCreado(registro.movimiento()),
                 stockAnterior - peticion.cantidad(),
-                evaluacionPublicacion.evaluar(List.of(skuId)));
+                registro.cambios());
     }
 
     /**
@@ -224,7 +225,7 @@ public class MovimientoService {
 
         Valorizacion valor = valorizar(sku.getId(), -prestamo.getCantidad(), null, false);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(TipoMovimiento.SALIDA_PRESTAMO)
                 .cantidad(-prestamo.getCantidad())
@@ -234,7 +235,7 @@ public class MovimientoService {
                 .prestamo(prestamo)
                 .usuario(usuario)
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -251,7 +252,7 @@ public class MovimientoService {
 
         Valorizacion valor = valorizar(bloqueado.getId(), cantidad, costo, true);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(bloqueado)
                 .tipo(TipoMovimiento.ENTRADA_DEVOLUCION_PRESTAMO)
                 .cantidad(cantidad)
@@ -261,7 +262,7 @@ public class MovimientoService {
                 .prestamoCierre(cierre)
                 .usuario(usuario)
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -277,7 +278,7 @@ public class MovimientoService {
                                               TipoMovimiento tipo, Usuario usuario) {
         Valorizacion valor = valorizar(sku.getId(), -cantidad, null, false);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(tipo)
                 .cantidad(-cantidad)
@@ -289,7 +290,7 @@ public class MovimientoService {
                 .prestamoCierre(cierre)
                 .usuario(usuario)
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -308,7 +309,7 @@ public class MovimientoService {
 
         Valorizacion valor = valorizar(sku.getId(), linea.getCantidad(), linea.getCostoUnitario(), true);
 
-        return movimientoRepository.save(Movimiento.builder()
+        return registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(TipoMovimiento.ENTRADA_COMPRA)
                 .cantidad(linea.getCantidad())
@@ -319,7 +320,7 @@ public class MovimientoService {
                 .referencia(linea.getDocumento().getTipoDocumento() + " " + linea.getDocumento().getNumero())
                 .usuario(usuario)
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
     }
 
     /**
@@ -357,7 +358,7 @@ public class MovimientoService {
 
         Valorizacion valor = valorizar(skuId, diferencia, peticion.costoUnitario(), diferencia > 0);
 
-        Movimiento ajuste = movimientoRepository.save(Movimiento.builder()
+        Movimiento ajuste = registrar(Movimiento.builder()
                 .sku(sku)
                 .tipo(TipoMovimiento.AJUSTE_CONTEO)
                 .cantidad((int) diferencia)
@@ -367,10 +368,33 @@ public class MovimientoService {
                 .canalOrigen(CanalOrigen.INTERNO)
                 .usuario(usuario)
                 .ocurridoEn(OffsetDateTime.now())
-                .build());
+                .build()).movimiento();
 
         return new ResultadoAjuste(stockAnterior, peticion.cantidadContada(), (int) diferencia,
                 peticion.cantidadContada(), MovimientoResponse.recienCreado(ajuste));
+    }
+
+    /**
+     * US-21: every stock change leaves through here.
+     *
+     * <p>The save and the evaluation travel together on purpose. Calling the
+     * evaluation at each write site is what had already failed: the initial
+     * count, the adjustment by count and the annulment all moved stock and told
+     * no channel about it, because nobody remembered to add the line. A new
+     * write path cannot skip it from here.
+     *
+     * <p>The flush is not decorative: the stock is summed in SQL over
+     * {@code movimiento}, so without it the evaluation would price the shelf as
+     * it was before this row.
+     */
+    private Registro registrar(Movimiento movimiento) {
+        Movimiento guardado = movimientoRepository.saveAndFlush(movimiento);
+        return new Registro(guardado,
+                evaluacionPublicacion.evaluar(List.of(guardado.getSku().getId())));
+    }
+
+    /** Un movimiento y lo que su cambio le debe a cada canal. */
+    private record Registro(Movimiento movimiento, List<CambioDePublicacion> cambios) {
     }
 
     /**

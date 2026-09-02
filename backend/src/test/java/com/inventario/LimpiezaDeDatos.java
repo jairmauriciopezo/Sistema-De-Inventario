@@ -46,7 +46,7 @@ public class LimpiezaDeDatos {
 
     public void todo() {
         jdbcTemplate.execute("""
-                TRUNCATE movimiento, publicacion, prestamo_cierre, prestamo, tercero,
+                TRUNCATE envio, movimiento, publicacion, prestamo_cierre, prestamo, tercero,
                          mapeo_codigo_proveedor, linea_doc, documento, proveedor,
                          sku, producto, usuario
                 RESTART IDENTITY CASCADE

@@ -17,5 +17,11 @@ spring:
     clean-disabled: false
 
 inventario:
+  envio:
+    # Un trabajador despachando en segundo plano mientras un test vacía las
+    # tablas produce fallos que nadie puede reproducir. Los tests despachan
+    # llamando al servicio a propósito.
+    trabajador: false
+
   imagenes:
     ruta: ${java.io.tmpdir}/inventario-tests

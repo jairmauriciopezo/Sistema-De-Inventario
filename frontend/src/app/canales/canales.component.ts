@@ -9,8 +9,8 @@ import { CanalesService } from './canales.service';
 /**
  * US-20 (topes y reserva) y US-23 (códigos externos).
  *
- * <p>Nada de acá envía nada a ninguna plataforma: eso es US-21. Lo que se
- * configura es con qué números se va a calcular cuando ese envío exista.
+ * <p>Nada de acá envía nada a ninguna plataforma: de eso se encarga la cola de
+ * US-21. Lo que se configura es con qué números se calcula lo que se envía.
  */
 @Component({
   selector: 'app-canales',

@@ -86,21 +86,19 @@ describe('PreciosComponent (US-24)', () => {
 
     fixture.detectChanges();
     http.expectOne('/api/skus/s1/venta').flush(sku);
-    http
-      .expectOne('/api/skus/s1/publicaciones')
-      .flush([
-        publicacion(),
-        publicacion({
-          canalId: 'c2',
-          canal: 'Falabella Seller',
-          canalCodigo: 'FALABELLA',
-        }),
-        publicacion({
-          canalId: 'c3',
-          canal: 'Ripley Mirakl',
-          canalCodigo: 'RIPLEY',
-        }),
-      ]);
+    http.expectOne('/api/skus/s1/publicaciones').flush([
+      publicacion(),
+      publicacion({
+        canalId: 'c2',
+        canal: 'Falabella Seller',
+        canalCodigo: 'FALABELLA',
+      }),
+      publicacion({
+        canalId: 'c3',
+        canal: 'Ripley Mirakl',
+        canalCodigo: 'RIPLEY',
+      }),
+    ]);
     fixture.detectChanges();
   });
 
@@ -214,7 +212,7 @@ describe('PreciosComponent (US-24)', () => {
     expect(componente.pidiendoConfirmacion()).toBeNull();
   });
 
-  it('muestra lo que habría que enviar, sin fingir que se envió', () => {
+  it('muestra lo que quedó en cola, sin fingir un acuse de la plataforma', () => {
     componente.formulario.controls['c1'].patchValue({ cantidad: 5 });
     componente.guardar();
 
@@ -242,7 +240,10 @@ describe('PreciosComponent (US-24)', () => {
 
     expect(componente.porEnviar().length).toBe(1);
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('todavía no está implementado');
+    // El acuse lo da la plataforma cuando el trabajador de US-21 la llama, no
+    // esta pantalla.
+    expect(texto).toContain('ya está en cola');
+    expect(texto).not.toContain('enviado con éxito');
   });
 
   it('un consultor no ve el botón de guardar', () => {

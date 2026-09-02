@@ -46,9 +46,9 @@ type FilaDeCanal = FormGroup<{
 /**
  * US-24: precio y cantidad de los tres canales desde una sola pantalla.
  *
- * <p>El envío real a las plataformas es US-21 y todavía no existe, así que lo
- * que se muestra al guardar es lo que se enviaría. Inventar un "enviado con
- * éxito" que nunca ocurrió sería peor que decirlo.
+ * <p>Lo que se muestra al guardar es lo que quedó en cola, no un acuse de la
+ * plataforma: el envío lo hace el trabajador de US-21 después, y decir "enviado
+ * con éxito" antes de que ocurra sería inventarlo.
  */
 @Component({
   selector: 'app-precios',
@@ -77,7 +77,7 @@ export class PreciosComponent implements OnInit, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
 
-  /** US-24: lo que se enviaría al guardar. El envío es US-21. */
+  /** US-24: lo que quedó en cola al guardar. Lo envía el trabajador de US-21. */
   readonly porEnviar = signal<CambioDePublicacion[]>([]);
 
   /** Regla 4: publicar más que el stock hay que confirmarlo a propósito. */
