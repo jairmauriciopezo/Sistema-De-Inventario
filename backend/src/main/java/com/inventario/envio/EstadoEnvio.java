@@ -10,10 +10,12 @@ public enum EstadoEnvio {
     ENVIADO,
 
     /**
-     * The attempt failed. US-21 does not retry: the retry schedule and the
-     * manual resend are US-22. What keeps the system from lying meanwhile is
-     * that a failure leaves ultimaCantidadEnviada untouched, so the next
-     * movement re-enqueues the value the channel is still owed.
+     * US-22: the attempts ran out. The message stops on its own and waits for a
+     * person, which is the point -- a queue that never gives up is a queue
+     * nobody ever looks at.
+     *
+     * <p>A failure never writes ultimaCantidadEnviada, so the channel still
+     * owes this value and the next movement re-queues it.
      */
     FALLIDO
 }

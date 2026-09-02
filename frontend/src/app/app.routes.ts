@@ -58,6 +58,12 @@ export const routes: Routes = [
           import('./salidas/venta.component').then((m) => m.VentaComponent),
       },
       {
+        // US-22: la cola hacia las plataformas, con lo pendiente y lo fallido.
+        path: 'envios',
+        loadComponent: () =>
+          import('./envios/envios.component').then((m) => m.EnviosComponent),
+      },
+      {
         // US-25: los productos ordenados por margen en cada canal.
         path: 'margenes',
         loadComponent: () =>
