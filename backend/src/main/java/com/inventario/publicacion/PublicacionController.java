@@ -2,8 +2,10 @@ package com.inventario.publicacion;
 
 import com.inventario.publicacion.dto.CanalResponse;
 import com.inventario.publicacion.dto.GuardarCanalRequest;
+import com.inventario.publicacion.dto.GuardarCanalesRequest;
 import com.inventario.publicacion.dto.GuardarPublicacionRequest;
 import com.inventario.publicacion.dto.PublicacionResponse;
+import com.inventario.publicacion.dto.ResultadoEdicionRapida;
 import com.inventario.publicacion.dto.ResultadoImportacion;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -71,6 +73,24 @@ public class PublicacionController {
     @GetMapping("/skus/{id}/publicaciones")
     public List<PublicacionResponse> publicacionesDeSku(@PathVariable UUID id) {
         return publicacionService.deSku(id);
+    }
+
+    /**
+     * US-24: precio y cantidad de los tres canales desde una sola pantalla.
+     * Solo viajan los canales que se tocaron.
+     */
+    @PutMapping("/skus/{id}/publicaciones")
+    @PreAuthorize("hasRole('OPERADOR')")
+    public ResultadoEdicionRapida guardarCanales(@PathVariable UUID id,
+                                                 @Valid @RequestBody GuardarCanalesRequest peticion) {
+        return publicacionService.guardarCanales(id, peticion);
+    }
+
+    /** US-25: los productos ordenados por margen, opcionalmente de un canal. */
+    @GetMapping("/margenes")
+    public List<PublicacionResponse> margenes(
+            @RequestParam(name = "canalId", required = false) UUID canalId) {
+        return publicacionService.margenes(canalId);
     }
 
     @PutMapping("/skus/{skuId}/publicaciones/{canalId}")

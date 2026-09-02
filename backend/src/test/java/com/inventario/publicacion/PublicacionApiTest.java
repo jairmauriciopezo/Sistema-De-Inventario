@@ -53,6 +53,7 @@ class PublicacionApiTest {
 
     private Sku negro;
     private Sku azul;
+    private Sku carey;
     private String canalWeb;
 
     /** Regla 10: el UPC se repite entre variantes a propósito. */
@@ -78,7 +79,7 @@ class PublicacionApiTest {
         azul.setUpc(UPC_COMPARTIDO);
         azul.setVarianteNombre("color");
         azul.setVarianteValor("azul");
-        Sku carey = new Sku();
+        carey = new Sku();
         carey.setSku("ARM-AVI-CAR");
         carey.setUpc(UPC_PROPIO);
         carey.setVarianteNombre("color");
@@ -395,5 +396,186 @@ class PublicacionApiTest {
                         .content("{\"tipo\":\"SALIDA_MERMA\",\"cantidad\":1}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.publicacion[0].cantidadCalculada").value(8));
+    }
+
+    // --- US-24: edición rápida de los tres canales ---------------------------
+
+    @Test
+    @DisplayName("guarda precio y cantidad de varios canales de una vez")
+    void edicionRapida() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+        String falabella = canalRepository.findAll().stream()
+                .filter(c -> c.getCodigo().equals("FALABELLA")).findFirst().orElseThrow()
+                .getId().toString();
+
+        mockMvc.perform(put("/api/skus/" + negro.getId() + "/publicaciones")
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"canales":[
+                                  {"canalId":"%s","cantidad":5,"precio":120.00},
+                                  {"canalId":"%s","cantidad":3,"precio":135.00}],
+                                 "confirmaSobreStock":false}
+                                """.formatted(canalWeb, falabella)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canales.length()").value(2))
+                // "Editar la cantidad de un canal actualiza el tope de ese canal".
+                .andExpect(jsonPath("$.canales[0].tope").value(5))
+                .andExpect(jsonPath("$.canales[0].cantidadPublicada").value(5))
+                .andExpect(jsonPath("$.canales[1].tope").value(3));
+    }
+
+    @Test
+    @DisplayName("solo viajan los canales tocados: el tercero queda como estaba")
+    void soloLosTocados() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+        guardar(sesion, negro, "{\"tope\":9,\"precio\":99.00}");
+
+        String falabella = canalRepository.findAll().stream()
+                .filter(c -> c.getCodigo().equals("FALABELLA")).findFirst().orElseThrow()
+                .getId().toString();
+
+        mockMvc.perform(put("/api/skus/" + negro.getId() + "/publicaciones")
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"canales":[{"canalId":"%s","cantidad":4,"precio":150.00}],
+                                 "confirmaSobreStock":false}
+                                """.formatted(falabella)))
+                .andExpect(status().isOk());
+
+        // Web no se tocó: conserva su tope y su precio.
+        mockMvc.perform(get("/api/skus/" + negro.getId() + "/publicaciones").session(sesion))
+                .andExpect(jsonPath("$[?(@.canalCodigo=='WEB')].tope").value(9))
+                .andExpect(jsonPath("$[?(@.canalCodigo=='WEB')].precio").value(99.00));
+    }
+
+    @Test
+    @DisplayName("publicar más que el stock exige confirmación explícita")
+    void sobreStockExigeConfirmacion() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+
+        // Regla 4: nunca se publica más que el stock real sin confirmación.
+        mockMvc.perform(put("/api/skus/" + negro.getId() + "/publicaciones")
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"canales":[{"canalId":"%s","cantidad":20,"precio":120.00}],
+                                 "confirmaSobreStock":false}
+                                """.formatted(canalWeb)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje", containsString("solo hay 12")));
+
+        // Nada se guardó.
+        mockMvc.perform(get("/api/skus/" + negro.getId() + "/publicaciones").session(sesion))
+                .andExpect(jsonPath("$[?(@.canalCodigo=='WEB')].tope").value(
+                        org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue())));
+    }
+
+    @Test
+    @DisplayName("con la confirmación se guarda, pero se sigue publicando el stock")
+    void conConfirmacionSeGuarda() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+
+        mockMvc.perform(put("/api/skus/" + negro.getId() + "/publicaciones")
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"canales":[{"canalId":"%s","cantidad":20,"precio":120.00}],
+                                 "confirmaSobreStock":true}
+                                """.formatted(canalWeb)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canales[0].tope").value(20))
+                // El tope es un techo y no un piso: la plataforma ve 12.
+                .andExpect(jsonPath("$.canales[0].cantidadPublicada").value(12));
+    }
+
+    @Test
+    @DisplayName("un consultor no edita precios ni cantidades")
+    void consultorNoEditaPrecios() throws Exception {
+        mockMvc.perform(put("/api/skus/" + negro.getId() + "/publicaciones")
+                        .with(csrf()).session(sesion("consultor")).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"canales":[{"canalId":"%s","cantidad":1,"precio":10.00}],
+                                 "confirmaSobreStock":false}
+                                """.formatted(canalWeb)))
+                .andExpect(status().isForbidden());
+    }
+
+    // --- US-25: margen real por canal ----------------------------------------
+
+    @Test
+    @DisplayName("la ficha del producto muestra precio, comisión, costo y margen")
+    void laFichaMuestraElMargen() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+        mockMvc.perform(put("/api/canales/" + canalWeb)
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"topePorDefecto\":null,\"comisionPorcentaje\":12.50,\"activo\":true}"))
+                .andExpect(status().isOk());
+        guardar(sesion, negro, "{\"precio\":100.00}");
+
+        // El costo promedio del SKU es 40.00: se contó a ese costo.
+        mockMvc.perform(get("/api/productos/" + negro.getProducto().getId() + "/detalle").session(sesion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skus[?(@.sku=='ARM-AVI-NEG')].canales[?(@.canal=='WEB')].precio")
+                        .value(100.00))
+                .andExpect(jsonPath("$.skus[?(@.sku=='ARM-AVI-NEG')].canales[?(@.canal=='WEB')].comision")
+                        .value(12.50))
+                .andExpect(jsonPath("$.skus[?(@.sku=='ARM-AVI-NEG')].canales[?(@.canal=='WEB')].costoPromedio")
+                        .value(40.00))
+                // 100 - 12.50 - 40 = 47.50
+                .andExpect(jsonPath("$.skus[?(@.sku=='ARM-AVI-NEG')].canales[?(@.canal=='WEB')].margen")
+                        .value(47.50));
+    }
+
+    @Test
+    @DisplayName("el reporte ordena por margen y deja al final los que no tienen")
+    void reporteDeMargenes() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+        mockMvc.perform(put("/api/canales/" + canalWeb)
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"topePorDefecto\":null,\"comisionPorcentaje\":0.00,\"activo\":true}"))
+                .andExpect(status().isOk());
+
+        contar(sesion, azul, 5);
+        guardar(sesion, negro, "{\"precio\":100.00}");
+        mockMvc.perform(put("/api/skus/" + azul.getId() + "/publicaciones/" + canalWeb)
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"precio\":200.00}"))
+                .andExpect(status().isOk());
+        // Este queda sin precio: no tiene margen, que no es margen cero.
+        mockMvc.perform(put("/api/skus/" + carey.getId() + "/publicaciones/" + canalWeb)
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tope\":3}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/margenes?canalId=" + canalWeb).session(sesion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                // 200-40=160 primero, después 100-40=60, y el sin precio al final.
+                .andExpect(jsonPath("$[0].sku").value("ARM-AVI-AZU"))
+                .andExpect(jsonPath("$[0].margen").value(160.00))
+                .andExpect(jsonPath("$[1].sku").value("ARM-AVI-NEG"))
+                .andExpect(jsonPath("$[1].margen").value(60.00))
+                .andExpect(jsonPath("$[2].sku").value("ARM-AVI-CAR"))
+                .andExpect(jsonPath("$[2].margen").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("un margen negativo se calcula y se devuelve, no se esconde")
+    void margenNegativo() throws Exception {
+        MockHttpSession sesion = sesion("operador");
+        mockMvc.perform(put("/api/canales/" + canalWeb)
+                        .with(csrf()).session(sesion).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"topePorDefecto\":null,\"comisionPorcentaje\":15.00,\"activo\":true}"))
+                .andExpect(status().isOk());
+        // Vender a 40 lo que costó 40, pagando 15% de comisión, es perder.
+        guardar(sesion, negro, "{\"precio\":40.00}");
+
+        mockMvc.perform(get("/api/margenes?canalId=" + canalWeb).session(sesion))
+                .andExpect(jsonPath("$[0].margen").value(-6.00));
+    }
+
+    @Test
+    @DisplayName("un consultor sí lee el reporte de márgenes: US-25 es de ese rol")
+    void consultorLeeMargenes() throws Exception {
+        mockMvc.perform(get("/api/margenes").session(sesion("consultor")))
+                .andExpect(status().isOk());
     }
 }

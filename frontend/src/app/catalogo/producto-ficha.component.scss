@@ -162,9 +162,15 @@
 }
 
 .sku__acciones {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Un enlace con forma de botón se alinea con los botones de al lado. */
+.sku__acciones a.boton {
+  text-decoration: none;
 }
 
 /* Un conteo o una anulacion son formularios cortos que aparecen donde se

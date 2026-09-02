@@ -58,6 +58,25 @@ export const routes: Routes = [
           import('./salidas/venta.component').then((m) => m.VentaComponent),
       },
       {
+        // US-25: los productos ordenados por margen en cada canal.
+        path: 'margenes',
+        loadComponent: () =>
+          import('./canales/margenes.component').then(
+            (m) => m.MargenesComponent,
+          ),
+      },
+      {
+        // US-24: precio y cantidad de los tres canales de un SKU.
+        path: 'precios/:id',
+        loadComponent: () =>
+          import('./canales/precios.component').then((m) => m.PreciosComponent),
+      },
+      {
+        path: 'precios',
+        loadComponent: () =>
+          import('./canales/precios.component').then((m) => m.PreciosComponent),
+      },
+      {
         // US-20 y US-23: topes, reserva y códigos externos por canal.
         path: 'canales',
         loadComponent: () =>

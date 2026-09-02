@@ -27,7 +27,18 @@ const detalle: ProductoDetalle = {
       costoPromedio: null,
       contado: false,
       canales: [
-        { canal: 'WEB', nombre: 'Página web', precio: null, skuExterno: null, canalActivo: false },
+        {
+          canal: 'WEB',
+          nombre: 'Página web',
+          precio: null,
+          skuExterno: null,
+          canalActivo: false,
+          // Sin precio no hay margen, que no es lo mismo que margen cero.
+          comisionPorcentaje: 0,
+          comision: null,
+          costoPromedio: null,
+          margen: null,
+        },
       ],
     },
     {
@@ -41,7 +52,18 @@ const detalle: ProductoDetalle = {
       costoPromedio: 52.5,
       contado: false,
       canales: [
-        { canal: 'WEB', nombre: 'Página web', precio: 189.9, skuExterno: 'W-1', canalActivo: true },
+        {
+          canal: 'WEB',
+          nombre: 'Página web',
+          precio: 189.9,
+          skuExterno: 'W-1',
+          canalActivo: true,
+          // US-25: 189.90 − 12.5% − 40.00 de costo.
+          comisionPorcentaje: 12.5,
+          comision: 23.74,
+          costoPromedio: 40,
+          margen: 126.16,
+        },
       ],
     },
   ],

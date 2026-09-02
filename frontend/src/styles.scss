@@ -124,7 +124,9 @@ input[type="checkbox"] {
    no recibía ningún estilo: en un documento confirmado convivían un campo
    "apagado" y uno que parecía activo. */
 .campo input:disabled,
-.campo select:disabled {
+.campo select:disabled,
+.libro-tabla input:disabled,
+.libro-tabla select:disabled {
   background: transparent;
   border-color: transparent;
   color: var(--tinta);
@@ -132,7 +134,8 @@ input[type="checkbox"] {
 }
 
 /* La flecha del select seguía ofreciendo un desplegable que ya no abre. */
-.campo select:disabled {
+.campo select:disabled,
+.libro-tabla select:disabled {
   appearance: none;
 }
 

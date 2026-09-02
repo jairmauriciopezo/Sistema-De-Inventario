@@ -44,6 +44,10 @@ function publicacion(parcial: Partial<Publicacion> = {}): Publicacion {
     cantidadPublicada: 12,
     ultimaCantidadEnviada: null,
     sincronizable: false,
+    comisionPorcentaje: 0,
+    comision: null,
+    costoPromedio: null,
+    margen: null,
     ...parcial,
   };
 }

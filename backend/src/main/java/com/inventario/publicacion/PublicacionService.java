@@ -6,16 +6,21 @@ import com.inventario.common.ConflictoDeCatalogo;
 import com.inventario.common.NoEncontrado;
 import com.inventario.movimiento.MovimientoRepository;
 import com.inventario.publicacion.dto.CanalResponse;
+import com.inventario.publicacion.dto.CambioDePublicacion;
 import com.inventario.publicacion.dto.GuardarCanalRequest;
+import com.inventario.publicacion.dto.GuardarCanalesRequest;
 import com.inventario.publicacion.dto.GuardarPublicacionRequest;
 import com.inventario.publicacion.dto.PublicacionResponse;
+import com.inventario.publicacion.dto.ResultadoEdicionRapida;
 import com.inventario.publicacion.dto.ResultadoImportacion;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,17 +41,20 @@ public class PublicacionService {
     private final SkuRepository skuRepository;
     private final MovimientoRepository movimientoRepository;
     private final LectorDeCodigos lectorDeCodigos;
+    private final EvaluacionPublicacionService evaluacionPublicacion;
 
     public PublicacionService(PublicacionRepository publicacionRepository,
                               CanalRepository canalRepository,
                               SkuRepository skuRepository,
                               MovimientoRepository movimientoRepository,
-                              LectorDeCodigos lectorDeCodigos) {
+                              LectorDeCodigos lectorDeCodigos,
+                              EvaluacionPublicacionService evaluacionPublicacion) {
         this.publicacionRepository = publicacionRepository;
         this.canalRepository = canalRepository;
         this.skuRepository = skuRepository;
         this.movimientoRepository = movimientoRepository;
         this.lectorDeCodigos = lectorDeCodigos;
+        this.evaluacionPublicacion = evaluacionPublicacion;
     }
 
     // --- US-20: canales ------------------------------------------------------
@@ -109,9 +117,10 @@ public class PublicacionService {
             porCanal.put(publicacion.getCanal().getId(), publicacion);
         }
 
+        BigDecimal costo = costosDe(List.of(skuId)).get(skuId);
         List<PublicacionResponse> respuestas = new ArrayList<>();
         for (Canal canal : canalRepository.findAllByOrderByNombreAsc()) {
-            respuestas.add(componerUna(porCanal.get(canal.getId()), sku, canal, stock));
+            respuestas.add(componerUna(porCanal.get(canal.getId()), sku, canal, stock, costo));
         }
         return respuestas;
     }
@@ -149,7 +158,94 @@ public class PublicacionService {
         }
 
         guardarCuidandoElCodigo(publicacion, canal);
-        return componerUna(publicacion, sku, canal, stockDe(skuId));
+        return componerUna(publicacion, sku, canal, stockDe(skuId), costosDe(List.of(skuId)).get(skuId));
+    }
+
+    // --- US-24: edición rápida de los tres canales ---------------------------
+
+    /**
+     * US-24: precio y cantidad de varios canales de un SKU, de una vez.
+     *
+     * <p>La cantidad que se escribe ES el tope de ese canal, tal como pide el
+     * criterio. Y como el tope es un techo (regla 4), escribir más que el stock
+     * no publica más: lo que se publique seguirá siendo el stock. Por eso se
+     * exige confirmación explícita, para que quede claro que el número tecleado
+     * no es el que va a ver la plataforma.
+     */
+    @Transactional
+    public ResultadoEdicionRapida guardarCanales(UUID skuId, GuardarCanalesRequest peticion) {
+        Sku sku = skuRepository.findById(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+        long stock = stockDe(skuId);
+        BigDecimal costo = costosDe(List.of(skuId)).get(skuId);
+
+        if (!peticion.confirmaSobreStock()) {
+            List<Integer> sobreStock = peticion.canales().stream()
+                    .map(GuardarCanalesRequest.CanalEditado::cantidad)
+                    .filter(cantidad -> cantidad != null && cantidad > stock)
+                    .toList();
+            if (!sobreStock.isEmpty()) {
+                throw new ConflictoDeCatalogo("Estás publicando " + sobreStock.getFirst()
+                        + " y solo hay " + stock + " en stock. La plataforma va a ver "
+                        + stock + ", porque el tope es un techo y no un piso. Confirma si es lo que quieres.");
+            }
+        }
+
+        List<PublicacionResponse> guardados = new java.util.ArrayList<>();
+        for (GuardarCanalesRequest.CanalEditado editado : peticion.canales()) {
+            Canal canal = canalRepository.findById(editado.canalId())
+                    .orElseThrow(() -> new NoEncontrado("No existe uno de los canales."));
+
+            Publicacion publicacion = publicacionRepository
+                    .findBySkuIdAndCanalId(skuId, canal.getId())
+                    .orElseGet(() -> {
+                        Publicacion nueva = new Publicacion();
+                        nueva.setSku(sku);
+                        nueva.setCanal(canal);
+                        return nueva;
+                    });
+
+            // "Editar la cantidad de un canal actualiza el tope de ese canal
+            // para ese SKU": son el mismo número, no dos.
+            publicacion.setTope(editado.cantidad());
+            if (editado.precio() != null) {
+                publicacion.setPrecio(editado.precio());
+            }
+            publicacionRepository.save(publicacion);
+            guardados.add(componerUna(publicacion, sku, canal, stock, costo));
+        }
+
+        return new ResultadoEdicionRapida(guardados, evaluacionPublicacion.evaluar(List.of(skuId)));
+    }
+
+    // --- US-25: margen por canal ---------------------------------------------
+
+    /**
+     * US-25: "un reporte que ordena los productos por margen en cada canal".
+     *
+     * <p>Las publicaciones sin precio o sin costo promedio van al final: no
+     * tienen margen todavía, que no es lo mismo que tenerlo en cero.
+     */
+    @Transactional(readOnly = true)
+    public List<PublicacionResponse> margenes(UUID canalId) {
+        List<Publicacion> publicaciones = canalId == null
+                ? publicacionRepository.findAll()
+                : publicacionRepository.deCanal(canalId);
+
+        return componer(publicaciones).stream()
+                .sorted((a, b) -> {
+                    if (a.margen() == null && b.margen() == null) {
+                        return a.sku().compareTo(b.sku());
+                    }
+                    if (a.margen() == null) {
+                        return 1;
+                    }
+                    if (b.margen() == null) {
+                        return -1;
+                    }
+                    return b.margen().compareTo(a.margen());
+                })
+                .toList();
     }
 
     // --- US-23: importar el cruce por UPC ------------------------------------
@@ -249,18 +345,39 @@ public class PublicacionService {
             stock.put((UUID) fila[0], ((Number) fila[1]).longValue());
         }
 
+        Map<UUID, BigDecimal> costos = costosDe(skuIds);
+
         return publicaciones.stream()
                 .map(p -> componerUna(p, p.getSku(), p.getCanal(),
-                        stock.getOrDefault(p.getSku().getId(), 0L)))
+                        stock.getOrDefault(p.getSku().getId(), 0L),
+                        costos.get(p.getSku().getId())))
                 .toList();
     }
 
+    /**
+     * US-25: el costo promedio vigente de varios SKUs, que es el del último
+     * movimiento de cada uno. En bloque: el reporte de márgenes recorre cientos
+     * de publicaciones y pedirlo por fila era una consulta por cada una.
+     */
+    private Map<UUID, BigDecimal> costosDe(Collection<UUID> skuIds) {
+        Map<UUID, BigDecimal> costos = new HashMap<>();
+        if (skuIds.isEmpty()) {
+            return costos;
+        }
+        for (Object[] fila : movimientoRepository.costoPromedioActualPorSku(skuIds)) {
+            costos.put((UUID) fila[0], (BigDecimal) fila[1]);
+        }
+        return costos;
+    }
+
     /** Una fila, exista o no todavía la publicación. */
-    private PublicacionResponse componerUna(Publicacion publicacion, Sku sku, Canal canal, long stock) {
+    private PublicacionResponse componerUna(Publicacion publicacion, Sku sku, Canal canal,
+                                            long stock, BigDecimal costo) {
         Integer tope = publicacion == null ? null : publicacion.getTope();
         int reserva = publicacion == null ? 0 : publicacion.getReserva();
         Integer topeEfectivo = CantidadPublicada.topeEfectivo(tope, canal.getTopePorDefecto());
         String skuExterno = publicacion == null ? null : publicacion.getSkuExterno();
+        BigDecimal precio = publicacion == null ? null : publicacion.getPrecio();
 
         return new PublicacionResponse(
                 publicacion == null ? null : publicacion.getId(),
@@ -275,12 +392,16 @@ public class PublicacionService {
                 tope,
                 topeEfectivo,
                 reserva,
-                publicacion == null ? null : publicacion.getPrecio(),
+                precio,
                 skuExterno,
                 stock,
                 CantidadPublicada.calcular(topeEfectivo, stock, reserva),
                 publicacion == null ? null : publicacion.getUltimaCantidadEnviada(),
-                skuExterno != null);
+                skuExterno != null,
+                canal.getComisionPorcentaje(),
+                Margen.comision(precio, canal.getComisionPorcentaje()),
+                costo,
+                Margen.calcular(precio, canal.getComisionPorcentaje(), costo));
     }
 
     private long stockDe(UUID skuId) {
