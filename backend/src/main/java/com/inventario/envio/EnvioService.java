@@ -1,5 +1,7 @@
 package com.inventario.envio;
 
+import com.inventario.envio.dto.EnvioResponse;
+import com.inventario.envio.dto.ResumenDeEnvios;
 import com.inventario.publicacion.Canal;
 import com.inventario.publicacion.Publicacion;
 import org.slf4j.Logger;
@@ -8,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -59,9 +62,21 @@ public class EnvioService {
      */
     @Transactional
     public void encolar(Publicacion publicacion, int cantidad) {
-        Envio envio = envioRepository
+        encolar(publicacion, cantidad, false);
+    }
+
+    /**
+     * @param forzando US-22: a person asked for this one, so it goes out now
+     *                 with a full retry budget even if the value did not move
+     */
+    @Transactional
+    public void encolar(Publicacion publicacion, int cantidad, boolean forzando) {
+        Envio pendiente = envioRepository
                 .findByPublicacionIdAndEstado(publicacion.getId(), EstadoEnvio.PENDIENTE)
-                .orElseGet(Envio::new);
+                .orElse(null);
+
+        Envio envio = pendiente != null ? pendiente : reutilizarFallido(publicacion);
+        boolean estrenando = envio.getId() == null || envio.getEstado() != EstadoEnvio.PENDIENTE;
 
         envio.setPublicacion(publicacion);
         // What the channel was last told. It only changes when a send succeeds,
@@ -69,13 +84,34 @@ public class EnvioService {
         envio.setCantidadAnterior(publicacion.getUltimaCantidadEnviada());
         envio.setCantidad(cantidad);
         envio.setEstado(EstadoEnvio.PENDIENTE);
+
+        // Un mensaje que ya estaba esperando conserva su espera: la plataforma
+        // sigue caída y un SKU que se mueve mucho no puede reiniciar el reloj
+        // en cada venta. Uno que se había rendido, o que alguien fuerza,
+        // arranca de nuevo: es una obligación nueva.
+        if (forzando || estrenando) {
+            envio.setIntentos(0);
+            envio.setProximoIntentoEn(OffsetDateTime.now());
+        }
         envioRepository.save(envio);
+    }
+
+    /**
+     * US-22: a channel owes one number, so it has one message. Reusing the row
+     * it gave up on keeps the panel from reporting a failure that a later
+     * movement already superseded.
+     */
+    private Envio reutilizarFallido(Publicacion publicacion) {
+        return envioRepository
+                .fallidosDe(publicacion.getId(), PageRequest.of(0, 1)).stream()
+                .findFirst()
+                .orElseGet(Envio::new);
     }
 
     /** US-21: the ids the worker should take next, zeroes first. */
     @Transactional(readOnly = true)
     public List<UUID> porDespachar(int limite) {
-        return envioRepository.idsPorDespachar(PageRequest.of(0, limite));
+        return envioRepository.idsPorDespachar(OffsetDateTime.now(), PageRequest.of(0, limite));
     }
 
     /**
@@ -101,19 +137,62 @@ public class EnvioService {
         } catch (RuntimeException fallo) {
             // US-21: the result is part of the record. The message is the one a
             // person will read in the panel, so it names the channel.
-            envio.setEstado(EstadoEnvio.FALLIDO);
+            envio.setIntentos(envio.getIntentos() + 1);
             envio.setUltimoError(motivo(fallo));
-            log.warn("Envío fallido a {} para {}: {}",
-                    canal.getNombre(), publicacion.getSku().getSku(), motivo(fallo));
+
+            // US-22: espera creciente, y al agotarse deja de intentar para que
+            // alguien lo mire. Una cola que nunca se rinde es una cola que
+            // nadie revisa.
+            Duration espera = EsperaDeReintento.despuesDe(envio.getIntentos());
+            if (espera == null) {
+                envio.setEstado(EstadoEnvio.FALLIDO);
+            } else {
+                envio.setProximoIntentoEn(OffsetDateTime.now().plus(espera));
+            }
+
+            log.warn("Envío a {} para {} falló en el intento {} de {}: {}",
+                    canal.getNombre(), publicacion.getSku().getSku(),
+                    envio.getIntentos(), EsperaDeReintento.INTENTOS, motivo(fallo));
             return false;
         }
 
         envio.setEstado(EstadoEnvio.ENVIADO);
         envio.setUltimoError(null);
+        envio.setIntentos(envio.getIntentos() + 1);
         // Only a real acknowledgement writes this. Claiming a push that never
         // happened would make the system stop sending the value it still owes.
         publicacion.setUltimaCantidadEnviada(envio.getCantidad());
         return true;
+    }
+
+    /** US-22: el panel. Los conteos son de toda la cola, las listas van recortadas. */
+    @Transactional(readOnly = true)
+    public ResumenDeEnvios resumen(int limite) {
+        return new ResumenDeEnvios(
+                envioRepository.countByEstado(EstadoEnvio.PENDIENTE),
+                envioRepository.countByEstado(EstadoEnvio.FALLIDO),
+                lista(EstadoEnvio.FALLIDO, limite),
+                lista(EstadoEnvio.PENDIENTE, limite));
+    }
+
+    private List<EnvioResponse> lista(EstadoEnvio estado, int limite) {
+        return envioRepository.conDetalle(estado, PageRequest.of(0, limite)).stream()
+                .map(EnvioResponse::de)
+                .toList();
+    }
+
+    /**
+     * US-22: "forzar el reenvío de toda la cola pendiente".
+     *
+     * <p>Suelta la espera de lo que se rindió y de lo que está esperando su
+     * turno. No envía acá mismo: el trabajador lo toma en la pasada siguiente,
+     * que es el mismo camino por el que sale todo lo demás.
+     */
+    @Transactional
+    public int forzarLaCola() {
+        OffsetDateTime ahora = OffsetDateTime.now();
+        List<UUID> ids = envioRepository.idsEnEspera(ahora);
+        return ids.isEmpty() ? 0 : envioRepository.soltarEspera(ids, ahora);
     }
 
     private void publicar(Canal canal, Publicacion publicacion, int cantidad) {

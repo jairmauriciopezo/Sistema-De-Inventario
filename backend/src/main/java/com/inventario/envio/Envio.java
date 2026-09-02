@@ -48,6 +48,17 @@ public class Envio extends EntidadAuditada {
     @Column(name = "enviado_en")
     private OffsetDateTime enviadoEn;
 
+    /** US-22: how many attempts this message has already cost. */
+    @Column(name = "intentos", nullable = false)
+    private int intentos = 0;
+
+    /**
+     * US-22: when the worker may take it again. A message just enqueued is due
+     * now; a failed one waits, and the wait grows with each attempt.
+     */
+    @Column(name = "proximo_intento_en", nullable = false)
+    private OffsetDateTime proximoIntentoEn = OffsetDateTime.now();
+
     @Column(name = "ultimo_error", columnDefinition = "text")
     private String ultimoError;
 }

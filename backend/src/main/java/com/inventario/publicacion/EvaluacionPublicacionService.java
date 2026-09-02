@@ -58,6 +58,22 @@ public class EvaluacionPublicacionService {
      */
     @Transactional
     public List<CambioDePublicacion> evaluar(Collection<UUID> skuIds) {
+        return procesar(skuIds, false);
+    }
+
+    /**
+     * US-22: "una acción para forzar el reenvío de un SKU".
+     *
+     * <p>Reencola el valor calculado HOY, no el que quedó guardado en un envío
+     * viejo: si alguien fuerza un reenvío es porque quiere que la plataforma
+     * quede con lo que el sistema sabe ahora.
+     */
+    @Transactional
+    public List<CambioDePublicacion> reencolar(Collection<UUID> skuIds) {
+        return procesar(skuIds, true);
+    }
+
+    private List<CambioDePublicacion> procesar(Collection<UUID> skuIds, boolean forzando) {
         if (skuIds == null || skuIds.isEmpty()) {
             return List.of();
         }
@@ -74,7 +90,9 @@ public class EvaluacionPublicacionService {
             }
             CambioDePublicacion cambio = evaluarUna(publicacion,
                     stockPorSku.getOrDefault(publicacion.getSku().getId(), 0L));
-            if (seMantiene(cambio)) {
+            // Regla 5: un valor que no se movió no manda nada. Forzar es la
+            // excepción explícita que pide US-22, y la pide una persona.
+            if (!forzando && seMantiene(cambio)) {
                 continue;
             }
             cambios.add(cambio);
@@ -84,7 +102,7 @@ public class EvaluacionPublicacionService {
             // reported by US-23 rather than queued as a message that could only
             // ever fail.
             if (publicacion.getSkuExterno() != null) {
-                envioService.encolar(publicacion, cambio.cantidadCalculada());
+                envioService.encolar(publicacion, cambio.cantidadCalculada(), forzando);
             }
         }
 
