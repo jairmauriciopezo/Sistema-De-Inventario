@@ -63,7 +63,7 @@ export interface GuardarCanales {
 
 export interface ResultadoEdicionRapida {
   canales: Publicacion[];
-  /** Lo que habría que enviarle a cada canal. El envío es US-21. */
+  /** Lo que se le debe a cada canal, ya en cola. Lo envía el trabajador de US-21. */
   porEnviar: CambioDePublicacion[];
 }
 

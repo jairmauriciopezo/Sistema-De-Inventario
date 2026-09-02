@@ -65,7 +65,7 @@ export interface Mapeo {
 
 /**
  * Reglas 4 y 5: lo que habría que enviarle a un canal porque el valor
- * calculado cambió. El envío en sí es US-21 y todavía no existe.
+ * calculado cambió. El envío en sí lo hace la cola de US-21.
  */
 export interface CambioDePublicacion {
   skuId: string;

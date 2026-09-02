@@ -34,6 +34,22 @@ spring:
       max-request-size: 60MB
 
 inventario:
+  envio:
+    # US-21: el trabajador que paga la cola hacia las plataformas. La venta no
+    # espera a que respondan: encola y sigue.
+    trabajador: ${ENVIO_TRABAJADOR:true}
+    intervalo-ms: ${ENVIO_INTERVALO_MS:60000}
+    retraso-inicial-ms: ${ENVIO_RETRASO_INICIAL_MS:15000}
+
+  canales:
+    # US-21. Las credenciales viven en el entorno del servidor, nunca acá.
+    # Sin WOO_URL no se crea el cliente y el canal WEB reporta que no está
+    # configurado, que es lo que pasa de verdad.
+    woocommerce:
+      url: ${WOO_URL:}
+      consumer-key: ${WOO_CONSUMER_KEY:}
+      consumer-secret: ${WOO_CONSUMER_SECRET:}
+
   imagenes:
     # US-03. On disk behind a Docker volume; the AlmacenDeImagenes interface is
     # what a move to S3-compatible storage (R2) would replace.
