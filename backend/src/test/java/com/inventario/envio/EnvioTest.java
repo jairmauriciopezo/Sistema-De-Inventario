@@ -170,6 +170,22 @@ class EnvioTest {
         return publicacionRepository.deLosSkus(List.of(negro.getId()));
     }
 
+    private Envio envioDe(String codigoDeCanal) {
+        return cola().stream()
+                .filter(e -> canalDe(e).equals(codigoDeCanal))
+                .findFirst().orElseThrow();
+    }
+
+    /**
+     * US-22 pone una espera creciente entre intentos. Los casos de US-21 miran
+     * el despacho, no el reloj, así que la adelantan en vez de dormir.
+     */
+    private void vencerLaEspera(String codigoDeCanal) {
+        Envio envio = envioDe(codigoDeCanal);
+        envio.setProximoIntentoEn(java.time.OffsetDateTime.now().minusSeconds(1));
+        envioRepository.save(envio);
+    }
+
     private Publicacion publicacionDe(String codigoDeCanal) {
         return publicaciones().stream()
                 .filter(p -> p.getCanal().getCodigo().equals(codigoDeCanal))
@@ -268,10 +284,10 @@ class EnvioTest {
 
         assertThat(despacharTodo()).isEqualTo(2);
 
-        Envio fallido = cola().stream()
-                .filter(e -> canalDe(e).equals("WEB"))
-                .findFirst().orElseThrow();
-        assertThat(fallido.getEstado()).isEqualTo(EstadoEnvio.FALLIDO);
+        Envio fallido = envioDe("WEB");
+        // US-22: un intento gastado, con su motivo escrito. Todavía no se
+        // rinde: para eso están los cinco intentos.
+        assertThat(fallido.getIntentos()).isEqualTo(1);
         assertThat(fallido.getUltimoError()).contains("503");
         assertThat(publicacionDe("WEB").getUltimaCantidadEnviada()).isEqualTo(12);
 
@@ -279,6 +295,7 @@ class EnvioTest {
         // encolar en vez de darlo por dicho.
         web.falloConMensaje = null;
         vender(1);
+        vencerLaEspera("WEB");
         despacharTodo();
         assertThat(publicacionDe("WEB").getUltimaCantidadEnviada()).isEqualTo(9);
     }
@@ -291,10 +308,8 @@ class EnvioTest {
 
         despacharTodo();
 
-        Envio envio = cola().stream()
-                .filter(e -> canalDe(e).equals("WEB"))
-                .findFirst().orElseThrow();
-        assertThat(envio.getEstado()).isEqualTo(EstadoEnvio.FALLIDO);
+        Envio envio = envioDe("WEB");
+        assertThat(envio.getIntentos()).isEqualTo(1);
         assertThat(envio.getUltimoError()).contains("no tiene credenciales configuradas");
     }
 

@@ -1,0 +1,173 @@
+<section class="envios">
+  <header class="envios__cabecera">
+    <div>
+      <p class="eyebrow">Publicación</p>
+      <h2>Envíos a las plataformas</h2>
+      <p class="envios__ayuda">
+        Cada vez que la cantidad publicada de un SKU cambia, el sistema le debe
+        un mensaje a cada canal. Acá se ve lo que todavía no llegó.
+      </p>
+    </div>
+    <a class="boton boton--sutil" routerLink="/canales">Canales</a>
+  </header>
+
+  @if (error(); as mensaje) {
+    <p class="aviso aviso--error" role="alert">{{ mensaje }}</p>
+  }
+  @if (aviso(); as mensaje) {
+    <p class="aviso" role="status">{{ mensaje }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="envios__ayuda">Cargando…</p>
+  } @else {
+    @if (resumen(); as datos) {
+      <div class="tarjetas">
+        <div class="tarjeta">
+          <p class="tarjeta__titulo">En cola</p>
+          <p class="cifra tarjeta__cifra">{{ datos.pendientes }}</p>
+          <p class="envios__ayuda">Esperando su turno o su reintento.</p>
+        </div>
+        <div class="tarjeta" [class.tarjeta--alerta]="datos.fallidos > 0">
+          <p class="tarjeta__titulo">Fallidos</p>
+          <p
+            class="cifra tarjeta__cifra"
+            [class.cifra--cargo]="datos.fallidos > 0"
+          >
+            {{ datos.fallidos }}
+          </p>
+          <p class="envios__ayuda">
+            Se acabaron los intentos. Necesitan que alguien mire.
+          </p>
+        </div>
+        @if (esOperador()) {
+          <div class="tarjeta tarjeta--accion">
+            <button
+              type="button"
+              class="boton"
+              [disabled]="
+                forzando() || (datos.fallidos === 0 && datos.pendientes === 0)
+              "
+              (click)="reenviarTodo()"
+            >
+              {{ forzando() ? "Reenviando…" : "Reintentar todo ahora" }}
+            </button>
+            <p class="envios__ayuda">
+              Devuelve los intentos y suelta la espera. Sale en la próxima
+              pasada.
+            </p>
+          </div>
+        }
+      </div>
+
+      @if (datos.fallidos > 0) {
+        <section class="bloque">
+          <h3>Se rindieron</h3>
+          <div class="tabla-scroll">
+            <table class="libro-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Canal</th>
+                  <th scope="col">Debía decir</th>
+                  <th scope="col">Intentos</th>
+                  <th scope="col">Último error</th>
+                  @if (esOperador()) {
+                    <th scope="col">Acción</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (envio of datos.fallados; track envio.id) {
+                  <tr>
+                    <td class="cifra">
+                      <a [routerLink]="['/precios', envio.skuId]">{{
+                        envio.sku
+                      }}</a>
+                    </td>
+                    <td>{{ envio.canal }}</td>
+                    <td class="cifra">
+                      {{ envio.cantidadAnterior ?? "nunca" }} &rarr;
+                      {{ envio.cantidad }}
+                    </td>
+                    <td class="cifra">
+                      {{ envio.intentos }} de {{ envio.intentosMaximos }}
+                    </td>
+                    <td class="envios__error">{{ envio.ultimoError }}</td>
+                    @if (esOperador()) {
+                      <td>
+                        <button
+                          type="button"
+                          class="boton boton--sutil"
+                          [disabled]="forzando()"
+                          (click)="reenviarSku(envio)"
+                        >
+                          Reintentar
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (datos.pendientes > 0) {
+        <section class="bloque">
+          <h3>En cola</h3>
+          <div class="tabla-scroll">
+            <table class="libro-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Canal</th>
+                  <th scope="col">Va a decir</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (envio of datos.enCola; track envio.id) {
+                  <tr>
+                    <td class="cifra">
+                      <a [routerLink]="['/precios', envio.skuId]">{{
+                        envio.sku
+                      }}</a>
+                    </td>
+                    <td>{{ envio.canal }}</td>
+                    <td class="cifra">
+                      {{ envio.cantidadAnterior ?? "nunca" }} &rarr;
+                      {{ envio.cantidad }}
+                    </td>
+                    <td>
+                      @if (tuvoTropiezos(envio)) {
+                        <span class="envios__reintento">
+                          Reintentando · le quedan
+                          <span class="cifra">{{
+                            intentosRestantes(envio)
+                          }}</span>
+                        </span>
+                        <span class="envios__error">{{
+                          envio.ultimoError
+                        }}</span>
+                      } @else {
+                        Sin enviar todavía
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (datos.pendientes === 0 && datos.fallidos === 0) {
+        <div class="vacio">
+          <p>Las plataformas están al día. No hay nada esperando.</p>
+        </div>
+      }
+    }
+  }
+</section>

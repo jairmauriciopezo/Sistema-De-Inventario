@@ -1,0 +1,111 @@
+.envios {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.envios__cabecera {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.envios__cabecera h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0.25rem 0 0;
+}
+
+.envios__cabecera a {
+  text-decoration: none;
+}
+
+.envios__ayuda {
+  color: var(--tinta-suave);
+  margin: 0.25rem 0 0;
+  max-width: 46rem;
+}
+
+.tarjetas {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.tarjeta {
+  border: 1px solid var(--linea);
+  padding: 1.25rem;
+}
+
+/* Un número que exige atención se ve distinto de uno que no. */
+.tarjeta--alerta {
+  border-color: var(--cargo);
+}
+
+.tarjeta--accion {
+  align-content: center;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tarjeta__titulo {
+  color: var(--tinta-suave);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.tarjeta__cifra {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0.25rem 0 0;
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bloque h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* El motivo del fallo es prosa: envuelve en vez de arrastrar la tabla. */
+.envios__error {
+  color: var(--tinta-suave);
+  display: block;
+  font-size: 0.8125rem;
+  max-width: 26rem;
+}
+
+.envios__reintento {
+  display: block;
+}
+
+.libro-tabla tbody td:first-child,
+.libro-tabla tbody td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.vacio {
+  border: 1px dashed var(--linea);
+  padding: 2rem;
+  text-align: center;
+}
+
+@media (max-width: 32rem) {
+  .envios__cabecera {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

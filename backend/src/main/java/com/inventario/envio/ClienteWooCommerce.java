@@ -128,7 +128,10 @@ public class ClienteWooCommerce implements ClienteDeCanal {
             throw new EnvioFallido("La tienda respondió " + fallo.getStatusCode().value()
                     + " para el SKU " + skuExterno + ".", fallo);
         } catch (ResourceAccessException fallo) {
-            throw new EnvioFallido("No se pudo llegar a la tienda: " + fallo.getMessage(), fallo);
+            // getMessage() de Spring trae la URL entera y la excepción anidada.
+            // En el panel de US-22 lo lee una persona, así que va la causa.
+            throw new EnvioFallido("No se pudo llegar a la tienda: "
+                    + fallo.getMostSpecificCause().getMessage(), fallo);
         }
     }
 
