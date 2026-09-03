@@ -10,6 +10,13 @@ import java.util.UUID;
  * <p>{@code anulado} and {@code anulaA} are derived, not stored: US-07 records
  * an annulment as an inverse row pointing at the original, because marking the
  * original would be an UPDATE and rule 1 forbids those.
+ *
+ * <p>US-36: {@code saldoResultante} is the stock this SKU was left at by this
+ * movement. Like the stock itself (rule 1) it is computed, never stored, and it
+ * is computed over the WHOLE history: a filtered view still shows the real
+ * balance at each moment, not the running total of whatever survived the
+ * filter. It is null on the response to a write, where the history is not what
+ * is being answered.
  */
 public record MovimientoResponse(
         UUID id,
@@ -22,6 +29,7 @@ public record MovimientoResponse(
         BigDecimal costoUnitario,
         BigDecimal costoPromedioResultante,
         String usuario,
+        Integer saldoResultante,
         boolean anulado,
         UUID anulaA) {
 
@@ -41,6 +49,7 @@ public record MovimientoResponse(
                 movimiento.getCostoUnitario(),
                 movimiento.getCostoPromedioResultante(),
                 movimiento.getUsuario().getNombre(),
+                null,
                 false,
                 movimiento.getMovimientoAnulado() == null ? null : movimiento.getMovimientoAnulado().getId());
     }

@@ -1,6 +1,7 @@
 package com.inventario.catalogo;
 
 import com.inventario.catalogo.dto.CanalPrecioResponse;
+import com.inventario.catalogo.dto.FiltroHistorial;
 import com.inventario.catalogo.dto.MovimientoResponse;
 import com.inventario.catalogo.dto.ProductoDetalleResponse;
 import com.inventario.catalogo.dto.SkuDetalleResponse;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -134,26 +136,74 @@ public class ConsultaService {
     /** US-04: the complete movement history of one SKU. */
     @Transactional(readOnly = true)
     public List<MovimientoResponse> historial(UUID skuId) {
+        return historial(skuId, FiltroHistorial.vacio());
+    }
+
+    /**
+     * US-36: the history of one SKU, with the running balance and the filters.
+     *
+     * <p>The balance is computed over the WHOLE history and the filter is
+     * applied afterwards, on purpose. Summing only the rows that survive the
+     * filter would print a number that never existed: asking for "just the
+     * mermas of March" would show the shelf going 3, 2, 1 as if nothing else
+     * had ever moved. What a person needs from a filtered ledger is where the
+     * stock really stood at each of those moments.
+     */
+    @Transactional(readOnly = true)
+    public List<MovimientoResponse> historial(UUID skuId, FiltroHistorial filtro) {
         Sku sku = skuRepository.findById(skuId)
                 .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
 
         Set<UUID> anulados = new HashSet<>(movimientoRepository.idsAnuladosDe(sku.getId()));
 
-        return movimientoRepository.historialDe(sku.getId()).stream()
-                .map(m -> new MovimientoResponse(
-                        m.getId(),
-                        m.getTipo().name(),
-                        m.getCantidad(),
-                        m.getOcurridoEn(),
-                        m.getCanalOrigen().name(),
-                        m.getMotivo(),
-                        m.getReferencia(),
-                        m.getCostoUnitario(),
-                        m.getCostoPromedioResultante(),
-                        m.getUsuario().getNombre(),
-                        anulados.contains(m.getId()),
-                        m.getMovimientoAnulado() == null ? null : m.getMovimientoAnulado().getId()))
-                .toList();
+        List<MovimientoResponse> historia = new java.util.ArrayList<>();
+        int saldo = 0;
+        for (Movimiento m : movimientoRepository.historialDe(sku.getId())) {
+            saldo += m.getCantidad();
+            if (!alcanzado(m, filtro)) {
+                continue;
+            }
+            historia.add(new MovimientoResponse(
+                    m.getId(),
+                    m.getTipo().name(),
+                    m.getCantidad(),
+                    m.getOcurridoEn(),
+                    m.getCanalOrigen().name(),
+                    m.getMotivo(),
+                    m.getReferencia(),
+                    m.getCostoUnitario(),
+                    m.getCostoPromedioResultante(),
+                    m.getUsuario().getNombre(),
+                    saldo,
+                    anulados.contains(m.getId()),
+                    m.getMovimientoAnulado() == null ? null : m.getMovimientoAnulado().getId()));
+        }
+        return historia;
+    }
+
+    /** El código del SKU, para nombrar el archivo con algo que se reconozca. */
+    @Transactional(readOnly = true)
+    public String codigoDeSku(UUID skuId) {
+        return skuRepository.findById(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."))
+                .getSku();
+    }
+
+    /** US-36: el mismo historial que se está viendo, como archivo. */
+    @Transactional(readOnly = true)
+    public byte[] historialEnExcel(UUID skuId, FiltroHistorial filtro) {
+        Sku sku = skuRepository.findById(skuId)
+                .orElseThrow(() -> new NoEncontrado("No existe ese SKU."));
+        return GeneradorDeHistorial.generar(sku.getSku(), historial(skuId, filtro));
+    }
+
+    private boolean alcanzado(Movimiento movimiento, FiltroHistorial filtro) {
+        OffsetDateTime desde = filtro.desdeInstante();
+        OffsetDateTime hasta = filtro.hastaInstante();
+        return (desde == null || !movimiento.getOcurridoEn().isBefore(desde))
+                && (hasta == null || movimiento.getOcurridoEn().isBefore(hasta))
+                && (filtro.tipo() == null || movimiento.getTipo() == filtro.tipo())
+                && (filtro.canal() == null || movimiento.getCanalOrigen() == filtro.canal());
     }
 
     /** Rule 1: stock is the sum of the movements, computed here and stored nowhere. */

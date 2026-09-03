@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -38,6 +38,29 @@ export class ProductoFichaComponent implements OnInit {
   readonly skuAbierto = signal<string | null>(null);
   readonly historial = signal<Movimiento[]>([]);
   readonly cargandoHistorial = signal(false);
+
+  /** US-36: rango de fechas, tipo de movimiento y canal. */
+  readonly filtro = this.fb.group({
+    desde: [null as string | null],
+    hasta: [null as string | null],
+    tipo: [null as string | null],
+    canal: [null as string | null],
+  });
+
+  /** Los del backlog, en el orden en que ocurren en el negocio. */
+  readonly tipos = [
+    'INVENTARIO_INICIAL',
+    'ENTRADA_COMPRA',
+    'ENTRADA_DEVOLUCION_PRESTAMO',
+    'AJUSTE_CONTEO',
+    'SALIDA_VENTA_PRESENCIAL',
+    'SALIDA_PRESTAMO',
+    'SALIDA_MERMA',
+    'SALIDA_USO_INTERNO',
+  ];
+
+  /** No es la tabla `canal`: es el origen del movimiento, un hecho histórico. */
+  readonly canales = ['INTERNO', 'PRESENCIAL', 'WEB', 'FALABELLA', 'RIPLEY'];
 
   /** US-09: qué SKU está registrando su inventario inicial ahora mismo. */
   readonly contando = signal<string | null>(null);
@@ -104,10 +127,18 @@ export class ProductoFichaComponent implements OnInit {
     }
 
     this.skuAbierto.set(sku.id);
+    // Abrir otro SKU con el filtro del anterior puesto haría creer que ese SKU
+    // no tiene movimientos.
+    this.filtro.reset({ desde: null, hasta: null, tipo: null, canal: null });
+    this.cargarHistorial(sku.id);
+  }
+
+  /** US-36: el historial con los filtros que estén puestos. */
+  cargarHistorial(skuId: string): void {
     this.historial.set([]);
     this.cargandoHistorial.set(true);
 
-    this.productos.historial(sku.id).subscribe({
+    this.productos.historial(skuId, this.filtro.getRawValue()).subscribe({
       next: (movimientos) => {
         this.historial.set(movimientos);
         this.cargandoHistorial.set(false);
@@ -118,6 +149,43 @@ export class ProductoFichaComponent implements OnInit {
       },
     });
   }
+
+  limpiarFiltro(skuId: string): void {
+    this.filtro.reset({ desde: null, hasta: null, tipo: null, canal: null });
+    this.cargarHistorial(skuId);
+  }
+
+  hayFiltro(): boolean {
+    return Object.values(this.filtro.getRawValue()).some((valor) => !!valor);
+  }
+
+  /** US-36: "el historial se puede exportar a Excel", con el mismo recorte. */
+  urlDeExcel(skuId: string): string {
+    return this.productos.urlDeHistorialExcel(skuId, this.filtro.getRawValue());
+  }
+
+  /**
+   * US-36: "las anulaciones aparecen enlazadas a su movimiento original".
+   *
+   * <p>Devuelve el original si está a la vista. Con un filtro puesto puede no
+   * estarlo, y entonces la fila solo dice que es una anulación: inventar el
+   * nombre de algo que no se cargó sería peor que no decirlo.
+   */
+  originalDe(movimiento: Movimiento): Movimiento | null {
+    if (!movimiento.anulaA) {
+      return null;
+    }
+    return this.porId().get(movimiento.anulaA) ?? null;
+  }
+
+  /**
+   * El historial indexado. La plantilla llama a originalDe() por fila y en cada
+   * ciclo de detección: recorrer la lista entera ahí dentro es cuadrático sobre
+   * una tabla que crece con cada venta.
+   */
+  private readonly porId = computed(
+    () => new Map(this.historial().map((m) => [m.id, m])),
+  );
 
   // --- US-09: inventario inicial ---------------------------------------
 
@@ -330,7 +398,7 @@ export class ProductoFichaComponent implements OnInit {
       .subscribe((fresco) => this.producto.set(fresco));
     if (this.skuAbierto() === skuId) {
       this.productos
-        .historial(skuId)
+        .historial(skuId, this.filtro.getRawValue())
         .subscribe((movimientos) => this.historial.set(movimientos));
     }
   }

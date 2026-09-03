@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   ActualizarProducto,
   CrearProducto,
   CrearSku,
+  FiltroHistorial,
   Movimiento,
   Producto,
   ProductoDetalle,
@@ -29,9 +30,23 @@ export class ProductoService {
     return this.http.get<ProductoDetalle>(`${this.base}/${id}/detalle`);
   }
 
-  /** US-04: el historial completo de movimientos de un SKU. */
-  historial(skuId: string): Observable<Movimiento[]> {
-    return this.http.get<Movimiento[]>(`/api/skus/${skuId}/movimientos`);
+  /** US-04 y US-36: el historial de un SKU, con los filtros que se hayan puesto. */
+  historial(skuId: string, filtro?: FiltroHistorial): Observable<Movimiento[]> {
+    return this.http.get<Movimiento[]>(`/api/skus/${skuId}/movimientos`, {
+      params: parametros(filtro),
+    });
+  }
+
+  /**
+   * US-36: la dirección del archivo, no el archivo.
+   *
+   * <p>La descarga la hace el navegador siguiendo un enlace, que lleva la
+   * cookie de sesión y le deja elegir dónde guardar. Traerlo por XHR obligaría
+   * a inventar un blob y un clic falso para lo mismo.
+   */
+  urlDeHistorialExcel(skuId: string, filtro?: FiltroHistorial): string {
+    const consulta = parametros(filtro).toString();
+    return `/api/skus/${skuId}/movimientos.xlsx${consulta ? '?' + consulta : ''}`;
   }
 
   /** US-09: el inventario inicial de un SKU, con su propia fecha. */
@@ -109,4 +124,18 @@ export class ProductoService {
   eliminar(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
+}
+
+/** Un filtro vacío no viaja: `?tipo=` no es lo mismo que no filtrar. */
+function parametros(filtro?: FiltroHistorial): HttpParams {
+  let params = new HttpParams();
+  if (!filtro) {
+    return params;
+  }
+  for (const [clave, valor] of Object.entries(filtro)) {
+    if (valor) {
+      params = params.set(clave, valor);
+    }
+  }
+  return params;
 }

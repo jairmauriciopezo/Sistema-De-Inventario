@@ -105,7 +105,20 @@ export interface Movimiento {
   costoUnitario: number | null;
   costoPromedioResultante: number | null;
   usuario: string;
+  /**
+   * US-36: el stock con el que este movimiento dejó el estante. Se calcula
+   * sobre el historial completo, así que filtrar no lo cambia.
+   */
+  saldoResultante: number | null;
   /** Derivado: existe una fila inversa que lo apunta. */
   anulado: boolean;
   anulaA: string | null;
+}
+
+/** US-36: por qué recortar el historial. Todo opcional. */
+export interface FiltroHistorial {
+  desde: string | null;
+  hasta: string | null;
+  tipo: string | null;
+  canal: string | null;
 }

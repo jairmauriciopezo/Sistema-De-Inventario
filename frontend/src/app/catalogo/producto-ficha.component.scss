@@ -311,3 +311,26 @@
   flex: 1 0 100%;
   margin: 0;
 }
+
+/* US-36: los filtros del historial. En el teléfono se apilan solos. */
+.filtro {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.filtro .campo {
+  min-width: 9rem;
+}
+
+.filtro__acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.filtro__acciones a.boton {
+  text-decoration: none;
+}

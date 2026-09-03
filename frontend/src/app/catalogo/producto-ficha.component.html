@@ -389,12 +389,84 @@
           }
 
           @if (skuAbierto() === sku.id) {
+            <!-- US-36: acotar el historial para rastrear una diferencia. -->
+            <div class="filtro" [formGroup]="filtro">
+              <label class="campo">
+                <span class="campo__etiqueta">Desde</span>
+                <input
+                  type="date"
+                  formControlName="desde"
+                  (change)="cargarHistorial(sku.id)"
+                />
+              </label>
+              <label class="campo">
+                <span class="campo__etiqueta">Hasta</span>
+                <input
+                  type="date"
+                  formControlName="hasta"
+                  (change)="cargarHistorial(sku.id)"
+                />
+              </label>
+              <label class="campo">
+                <span class="campo__etiqueta">Tipo</span>
+                <select
+                  formControlName="tipo"
+                  (change)="cargarHistorial(sku.id)"
+                >
+                  <option [ngValue]="null">Todos</option>
+                  @for (tipo of tipos; track tipo) {
+                    <option [ngValue]="tipo">{{ nombreDeTipo(tipo) }}</option>
+                  }
+                </select>
+              </label>
+              <label class="campo">
+                <span class="campo__etiqueta">Origen</span>
+                <select
+                  formControlName="canal"
+                  (change)="cargarHistorial(sku.id)"
+                >
+                  <option [ngValue]="null">Todos</option>
+                  @for (canal of canales; track canal) {
+                    <option [ngValue]="canal">{{ canal }}</option>
+                  }
+                </select>
+              </label>
+
+              <div class="filtro__acciones">
+                @if (hayFiltro()) {
+                  <button
+                    type="button"
+                    class="boton boton--sutil"
+                    (click)="limpiarFiltro(sku.id)"
+                  >
+                    Limpiar
+                  </button>
+                }
+                <!-- Sale lo que se está viendo, con el mismo filtro. -->
+                <a
+                  class="boton boton--sutil"
+                  [href]="urlDeExcel(sku.id)"
+                  download
+                >
+                  Exportar a Excel
+                </a>
+              </div>
+            </div>
+
             @if (cargandoHistorial()) {
               <p class="ficha__estado">Cargando historial…</p>
             } @else if (historial().length === 0) {
-              <p class="ficha__estado">
-                Este SKU todavía no tiene movimientos, por eso su stock es cero.
-              </p>
+              @if (hayFiltro()) {
+                <p class="ficha__estado">
+                  Ningún movimiento entra en ese filtro. El SKU puede tener
+                  otros fuera del rango.
+                </p>
+              } @else {
+                <p class="ficha__estado">
+                  Este SKU todavía no tiene movimientos, por eso su stock es
+                  cero.
+                </p>
+              }
             } @else {
               <div class="tabla-scroll">
                 <table class="libro-tabla historial">
@@ -405,6 +477,7 @@
                       <th scope="col">Origen</th>
                       <th scope="col">Usuario</th>
                       <th scope="col" class="derecha">Cantidad</th>
+                      <th scope="col" class="derecha">Saldo</th>
                       @if (esOperador()) {
                         <th scope="col">
                           <span class="oculto">Acciones</span>
@@ -422,6 +495,12 @@
                           {{ nombreDeTipo(movimiento.tipo) }}
                           @if (movimiento.anulaA) {
                             <span class="marca">anulación</span>
+                            @if (originalDe(movimiento); as original) {
+                              <span class="sku__variante">
+                                anula {{ nombreDeTipo(original.tipo) }} del
+                                {{ original.ocurridoEn | date: "dd/MM/yyyy" }}
+                              </span>
+                            }
                           }
                           @if (movimiento.anulado) {
                             <span class="marca">anulado</span>
@@ -439,6 +518,9 @@
                           [class.cifra--cargo]="movimiento.cantidad < 0"
                         >
                           {{ signo(movimiento.cantidad) }}
+                        </td>
+                        <td class="cifra derecha">
+                          {{ movimiento.saldoResultante }}
                         </td>
                         @if (esOperador()) {
                           <td class="derecha">
@@ -461,7 +543,7 @@
 
                       @if (anulando() === movimiento.id) {
                         <tr class="anulacion">
-                          <td [attr.colspan]="esOperador() ? 6 : 5">
+                          <td [attr.colspan]="esOperador() ? 7 : 6">
                             <form
                               [formGroup]="anulacion"
                               (ngSubmit)="confirmarAnulacion(movimiento, sku)"
