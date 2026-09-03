@@ -44,6 +44,7 @@ function movimiento(parcial: Partial<Movimiento>): Movimiento {
     costoUnitario: null,
     costoPromedioResultante: null,
     usuario: 'Mauricio Pezo',
+    saldoResultante: 12,
     anulado: false,
     anulaA: null,
     ...parcial,
